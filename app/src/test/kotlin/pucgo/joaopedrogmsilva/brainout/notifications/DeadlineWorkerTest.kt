@@ -42,9 +42,10 @@ class DeadlineWorkerTest {
         projectRepository = mockk(relaxed = true)
     }
 
-    private fun buildWorker(): DeadlineWorker =
+    private fun buildWorker(runAttemptCount: Int = 0): DeadlineWorker =
         TestListenableWorkerBuilder<DeadlineWorker>(context)
             .setInputData(workDataOf(DeadlineKeys.TASK_ID to "t1"))
+            .setRunAttemptCount(runAttemptCount)
             .setWorkerFactory(deadlineWorkerFactory(taskRepository, projectRepository))
             .build()
 
@@ -69,5 +70,18 @@ class DeadlineWorkerTest {
             val result = buildWorker().doWork()
 
             assertThat(result).isEqualTo(ListenableWorker.Result.retry())
+        }
+
+    @Test
+    fun `terceira tentativa encerra com falha terminal`() =
+        runBlocking {
+            coEvery { taskRepository.findById("t1") } throws IOException("disco cheio")
+
+            // runAttemptCount começa em 0: 0 e 1 pedem retry; 2 (terceira
+            // execução) desiste.
+            assertThat(buildWorker(runAttemptCount = 1).doWork())
+                .isEqualTo(ListenableWorker.Result.retry())
+            assertThat(buildWorker(runAttemptCount = 2).doWork())
+                .isEqualTo(ListenableWorker.Result.failure())
         }
 }

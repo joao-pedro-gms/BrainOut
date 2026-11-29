@@ -8,14 +8,22 @@ import java.util.UUID
 
 /** Validação de relações antes de qualquer substituição dos dados locais. */
 internal fun BackupPayload.validateAccounts() {
+    requireUniqueIds()
+    requireReferences()
+    requireValidRecords()
+}
+
+private fun BackupPayload.requireUniqueIds() {
     fun unique(ids: List<String>) = ids.none { it.isBlank() } && ids.toSet().size == ids.size
-    if (!unique(users.map { it.id }) ||
-        !unique(projects.map { it.id }) ||
-        !unique(tasks.map { it.id }) ||
-        !unique(tags.map { it.id })
-    ) {
-        throw BackupRestoreException("Identificadores inválidos ou duplicados")
-    }
+    val allUnique =
+        unique(users.map { it.id }) &&
+            unique(projects.map { it.id }) &&
+            unique(tasks.map { it.id }) &&
+            unique(tags.map { it.id })
+    if (!allUnique) throw BackupRestoreException("Identificadores inválidos ou duplicados")
+}
+
+private fun BackupPayload.requireReferences() {
     val owners = users.map { it.id }.toSet()
     val projectsById = projects.associateBy { it.id }
     val tagsById = tags.associateBy { it.id }
@@ -28,9 +36,22 @@ internal fun BackupPayload.validateAccounts() {
             project == null || tag == null || project.ownerId != tag.ownerId
         }
     if (orphanOwner || orphanTask || invalidLink) throw BackupRestoreException("Referências inválidas no backup")
-    projects.forEach { it.toEntity().toDomain() }
-    tasks.forEach { it.toEntity().toDomain() }
-    tags.forEach { it.toEntity().toDomain() }
+}
+
+// O catch é largo de propósito: os modelos de domínio usam `require`
+// (IllegalArgumentException cru) e o mapeador converte ids/UUIDs.
+@Suppress("TooGenericExceptionCaught")
+private fun BackupPayload.requireValidRecords() {
+    try {
+        projects.forEach { it.toEntity().toDomain() }
+        tasks.forEach { it.toEntity().toDomain() }
+        tags.forEach { it.toEntity().toDomain() }
+    } catch (error: IllegalArgumentException) {
+        // Prioridade/status/campo corrompido no arquivo: erro recuperável
+        // de restauração, não "falha inesperada" na tela. Os modelos
+        // usam `require`, que lança IllegalArgumentException cru.
+        throw BackupRestoreException("Registro inválido no backup: ${error.message}")
+    }
 }
 
 internal fun BackupPayload.forAccount(source: String): BackupPayload {

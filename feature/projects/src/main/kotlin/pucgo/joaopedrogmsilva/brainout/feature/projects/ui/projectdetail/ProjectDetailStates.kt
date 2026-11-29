@@ -6,50 +6,32 @@
 
 package pucgo.joaopedrogmsilva.brainout.feature.projects.ui.projectdetail
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoEmptyState
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoErrorBanner
-import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoLoadingState
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
 
 /**
- * Loader centralizado da ProjectDetail (E2.8). Mantém paridade visual
- * com `HomeLoadingState` em :feature:projects/ui/home.
+ * Loader centralizado da ProjectDetail (E2.8). A receita (spinner +
+ * texto + altura mínima) é o `NeoLoadingState` do `:core:ui` — o mesmo
+ * da Home.
  */
 @Composable
 internal fun ProjectDetailLoadingState() {
-    Column(
+    NeoLoadingState(
+        text = stringResource(id = R.string.project_detail_loading_aria_label),
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 240.dp)
                 .testTag(ProjectDetailTestTags.LOADING),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CircularProgressIndicator(modifier = Modifier.size(48.dp))
-        Spacer(modifier = Modifier.height(NeoSpacing.xs))
-        Text(
-            text = stringResource(id = R.string.project_detail_loading_aria_label),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
+    )
 }
 
 /**
@@ -86,7 +68,7 @@ internal fun EmptyTasksCard() {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 180.dp),
+                .heightIn(min = NeoSizes.emptyStateMinHeight),
     )
 }
 
@@ -107,6 +89,8 @@ internal fun resolveProjectDetailMessage(error: ProjectDetailError): String =
             stringResource(id = R.string.project_detail_error_empty_title)
         ProjectDetailError.InvalidTitle ->
             stringResource(id = R.string.project_detail_error_invalid_title)
+        ProjectDetailError.StaleState ->
+            stringResource(id = R.string.project_detail_error_stale_state)
         ProjectDetailError.InvalidTransition ->
             stringResource(id = R.string.project_detail_error_invalid_transition)
         ProjectDetailError.PriorityLocked ->

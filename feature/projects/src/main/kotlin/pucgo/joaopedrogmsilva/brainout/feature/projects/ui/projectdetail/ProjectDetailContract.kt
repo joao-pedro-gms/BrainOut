@@ -2,7 +2,6 @@
 package pucgo.joaopedrogmsilva.brainout.feature.projects.ui.projectdetail
 
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
-import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskPriority
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
 
 /**
@@ -32,5 +31,5 @@ internal data class ProjectDetailActions(
     val onDeleteTask: (Task) -> Unit,
     /** Abre o diálogo de renomear; o `ViewModel` recebe o título novo. */
     val onRenameTask: (Task) -> Unit,
-    val onChangePriority: (Task, TaskPriority) -> Unit,
+    val onChangePriority: (Task) -> Unit,
 )

@@ -12,6 +12,13 @@ interface TaskRepository {
 
     suspend fun findById(id: String): Task?
 
+    /**
+     * Ids das tarefas do projeto, sem carregar os modelos. Usado pela
+     * exclusão de projeto para cancelar os lembretes de prazo antes
+     * que o `ON DELETE CASCADE` apague as tarefas.
+     */
+    suspend fun findIdsByProject(projectId: String): List<String>
+
     suspend fun create(task: Task): Task
 
     suspend fun update(task: Task): Task

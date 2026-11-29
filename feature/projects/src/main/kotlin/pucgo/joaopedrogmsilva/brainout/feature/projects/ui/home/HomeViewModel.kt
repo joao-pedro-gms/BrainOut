@@ -178,13 +178,34 @@ class HomeViewModel
             )
 
         /** Cria projeto no nome do owner ativo. */
+        private val _isActionRunning: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+        /**
+         * Há uma ação de escrita disparada por diálogo em andamento.
+         *
+         * Os diálogos usam isto para desabilitar o confirmar — dois
+         * toques rápidos criavam dois projetos/tags.
+         */
+        val isActionRunning: StateFlow<Boolean> = _isActionRunning.asStateFlow()
+
+        private fun startAction() {
+            _isActionRunning.value = true
+            errorSink.value = null
+        }
+
+        private fun finishAction() {
+            _isActionRunning.value = false
+        }
+
         fun createProject(
             name: String,
             description: String?,
             tagIds: List<String>,
             onSuccess: () -> Unit = {},
         ) {
+            if (_isActionRunning.value) return
             Log.d(TAG, "createProject acionado: name=$name, tagsCount=${tagIds.size}")
+            startAction()
             runCreateProject(
                 viewModelScope,
                 createProject,
@@ -194,6 +215,7 @@ class HomeViewModel
                 tagIds,
                 errorSink,
                 onSuccess,
+                onFinish = ::finishAction,
             )
         }
 
@@ -203,14 +225,32 @@ class HomeViewModel
             tagIds: List<String>,
             onSuccess: () -> Unit = {},
         ) {
+            if (_isActionRunning.value) return
             Log.d(TAG, "updateProject acionado: id=${project.id}, name=${project.name}")
-            runUpdateProject(viewModelScope, updateProject, project, tagIds, errorSink, onSuccess)
+            startAction()
+            runUpdateProject(
+                viewModelScope,
+                updateProject,
+                project,
+                tagIds,
+                errorSink,
+                onSuccess,
+                onFinish = ::finishAction,
+            )
         }
 
         /** Remove projeto (tarefas e `project_tags` em cascata). */
         fun deleteProject(projectId: String) {
+            if (_isActionRunning.value) return
             Log.d(TAG, "deleteProject acionado: id=$projectId")
-            runDeleteProject(viewModelScope, deleteProject, projectId, errorSink)
+            startAction()
+            runDeleteProject(
+                viewModelScope,
+                deleteProject,
+                projectId,
+                errorSink,
+                onFinish = ::finishAction,
+            )
         }
 
         /** Cria tag para o owner ativo. */
@@ -218,8 +258,18 @@ class HomeViewModel
             name: String,
             color: String,
         ) {
+            if (_isActionRunning.value) return
             Log.d(TAG, "createTag acionado: name=$name, color=$color")
-            runCreateTag(viewModelScope, createTag, activeUserProvider, name, color, errorSink)
+            startAction()
+            runCreateTag(
+                viewModelScope,
+                createTag,
+                activeUserProvider,
+                name,
+                color,
+                errorSink,
+                onFinish = ::finishAction,
+            )
         }
 
         /** Atualiza a query de busca e persiste no DataStore (E2.6). */

@@ -32,6 +32,7 @@ import pucgo.joaopedrogmsilva.brainout.core.domain.error.TaskPriorityChangeForbi
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskPriority
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
+import pucgo.joaopedrogmsilva.brainout.core.domain.repository.ProjectRepository
 import pucgo.joaopedrogmsilva.brainout.core.domain.repository.TaskRepository
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.ChangeTaskStatusUseCase
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.CheckDeadlineUseCase
@@ -85,12 +86,13 @@ data class ProjectDetailUiState(
  */
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class)
-@Suppress("LongParameterList") // E3.5 injeta CheckDeadlineUseCase (8 parâmetros).
+@Suppress("LongParameterList") // E3.5 injeta CheckDeadlineUseCase (9 parâmetros).
 class ProjectDetailViewModel
     @Inject
     constructor(
         savedStateHandle: SavedStateHandle,
         private val taskRepository: TaskRepository,
+        private val projectRepository: ProjectRepository,
         private val createTask: CreateTaskUseCase,
         private val updateTask: UpdateTaskUseCase,
         private val changeStatus: ChangeTaskStatusUseCase,
@@ -105,6 +107,60 @@ class ProjectDetailViewModel
 
         private val _errorMessage: MutableStateFlow<ProjectDetailError?> = MutableStateFlow(null)
         val errorMessage: StateFlow<ProjectDetailError?> = _errorMessage.asStateFlow()
+
+        private val _projectName: MutableStateFlow<String?> = MutableStateFlow(null)
+
+        /**
+         * Nome do projeto aberto, para o título da top bar. Leitura
+         * única: renomear projeto acontece na Home, não nesta tela,
+         * então não há fluxo reativo a observar. `null` enquanto carrega
+         * (ou se a leitura falhar) — a UI cai no rótulo genérico.
+         */
+        val projectName: StateFlow<String?> = _projectName.asStateFlow()
+
+        private val _isActionRunning: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+        /**
+         * Há uma ação de escrita em andamento.
+         *
+         * Os diálogos usam isto para desabilitar o confirmar: sem a
+         * trava, dois toques rápidos criavam duas tarefas (a corrotina
+         * só concluía depois) e a UI não tinha como saber que a
+         * operação estava em curso.
+         */
+        val isActionRunning: StateFlow<Boolean> = _isActionRunning.asStateFlow()
+
+        /**
+         * Executa uma ação de escrita com trava de reentrada e limpeza
+         * do erro anterior — uma falha antiga não aparece num diálogo
+         * aberto depois dela.
+         */
+        private fun launchAction(block: suspend () -> Unit) {
+            // A segunda ação concorrente é descartada em silêncio: os
+            // diálogos desabilitam o confirmar enquanto a primeira roda.
+            if (_isActionRunning.value) return
+            _isActionRunning.value = true
+            _errorMessage.value = null
+            viewModelScope.launch {
+                try {
+                    block()
+                } finally {
+                    _isActionRunning.value = false
+                }
+            }
+        }
+
+        init {
+            viewModelScope.launch {
+                try {
+                    _projectName.value = projectRepository.findById(projectId)?.name
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    Log.w(TAG, "Falha ao carregar o nome do projeto $projectId: ${e.message}")
+                }
+            }
+        }
 
         /**
          * Token de retry (E2.8). Cada chamada a [retry] incrementa este
@@ -227,7 +283,7 @@ class ProjectDetailViewModel
                 return
             }
             Log.d(TAG, "addTask: title=$trimmed, priority=$priority, projectId=$projectId")
-            viewModelScope.launch {
+            launchAction {
                 try {
                     createTask.invoke(
                         projectId = projectId,
@@ -284,7 +340,7 @@ class ProjectDetailViewModel
             target: TaskStatus,
         ) {
             Log.d(TAG, "changeStatus: taskId=$taskId, target=$target")
-            viewModelScope.launch {
+            launchAction {
                 try {
                     changeStatus.invoke(taskId, target)
                 } catch (e: InvalidStateTransitionException) {
@@ -334,7 +390,7 @@ class ProjectDetailViewModel
                     _errorMessage.update { ProjectDetailError.InvalidTitle }
                     return
                 }
-            viewModelScope.launch {
+            launchAction {
                 try {
                     updateTask.invoke(updated)
                     onSuccess()
@@ -343,7 +399,10 @@ class ProjectDetailViewModel
                     Log.w(TAG, "RN02: alteração de prioridade bloqueada pela persistência para taskId=${task.id}")
                     _errorMessage.update { ProjectDetailError.PriorityLocked }
                 } catch (e: InvalidModelException) {
-                    _errorMessage.update { ProjectDetailError.InvalidTitle }
+                    // A prioridade já foi validada por changePriority; aqui
+                    // o repositório rejeitou porque o status persistido mudou.
+                    Log.w(TAG, "Estado obsoleto da tarefa ${task.id}: ${e.message}")
+                    _errorMessage.update { ProjectDetailError.StaleState }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -369,12 +428,22 @@ class ProjectDetailViewModel
                 return
             }
             Log.d(TAG, "renameTask: taskId=${task.id}, newTitle=$trimmed")
-            viewModelScope.launch {
+            val renamed =
                 try {
-                    updateTask.invoke(task.rename(trimmed))
-                    onSuccess()
+                    task.rename(trimmed)
                 } catch (e: InvalidModelException) {
                     _errorMessage.update { ProjectDetailError.InvalidTitle }
+                    return
+                }
+            launchAction {
+                try {
+                    updateTask.invoke(renamed)
+                    onSuccess()
+                } catch (e: InvalidModelException) {
+                    // Título já validado por rename; o repositório rejeitou
+                    // porque o status persistido mudou.
+                    Log.w(TAG, "Estado obsoleto da tarefa ${task.id}: ${e.message}")
+                    _errorMessage.update { ProjectDetailError.StaleState }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Throwable) {
@@ -385,11 +454,15 @@ class ProjectDetailViewModel
         }
 
         /** Remove a [task] do projeto (ação do menu "Excluir" do item). */
-        fun deleteTask(task: Task) {
+        fun deleteTask(
+            task: Task,
+            onSuccess: () -> Unit = {},
+        ) {
             Log.d(TAG, "deleteTask: taskId=${task.id}")
-            viewModelScope.launch {
+            launchAction {
                 try {
                     deleteTask.invoke(task.id)
+                    onSuccess()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: OwnershipException) {
@@ -398,6 +471,7 @@ class ProjectDetailViewModel
                     Log.w(TAG, "Exclusão de tarefa ${task.id} recusada: ${e.message}")
                     _errorMessage.update { ProjectDetailError.PermissionDenied }
                 } catch (e: Throwable) {
+                    Log.e(TAG, "Erro ao excluir tarefa ${task.id}: ${e.message}", e)
                     _errorMessage.update { ProjectDetailError.ActionFailed }
                 }
             }
@@ -408,7 +482,7 @@ class ProjectDetailViewModel
          * que a camada de navegação faça `popBackStack()`.
          */
         fun deleteProject(onDone: () -> Unit) {
-            viewModelScope.launch {
+            launchAction {
                 try {
                     deleteProject.invoke(projectId)
                     onDone()
@@ -420,6 +494,7 @@ class ProjectDetailViewModel
                     Log.w(TAG, "Exclusão do projeto $projectId recusada: ${e.message}")
                     _errorMessage.update { ProjectDetailError.PermissionDenied }
                 } catch (e: Throwable) {
+                    Log.e(TAG, "Erro ao excluir o projeto $projectId: ${e.message}", e)
                     _errorMessage.update { ProjectDetailError.ActionFailed }
                 }
             }

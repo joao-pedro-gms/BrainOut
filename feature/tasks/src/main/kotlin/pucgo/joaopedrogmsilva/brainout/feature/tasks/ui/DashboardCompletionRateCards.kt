@@ -11,12 +11,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoWindowInfo
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.feature.tasks.R
 
 private const val MAX_SIDE_BY_SIDE_FONT_SCALE = 1.3f
+
+/** Altura mínima dos cartões de taxa — maiores que os de contagem pela tipografia do percentual. */
+private val RATE_CARD_MIN_HEIGHT: Dp = 96.dp
 
 @Composable
 internal fun CompletionRateCards(
@@ -47,7 +51,7 @@ internal fun CompletionRateCards(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             testTag = DashboardTestTags.WEEKLY_RATE_CARD,
             modifier = Modifier.weight(1f),
-            minHeight = 96.dp,
+            minHeight = RATE_CARD_MIN_HEIGHT,
             valueStyle = MaterialTheme.typography.headlineSmall,
         )
         MetricCard(
@@ -62,7 +66,7 @@ internal fun CompletionRateCards(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             testTag = DashboardTestTags.OVERALL_RATE_CARD,
             modifier = Modifier.weight(1f),
-            minHeight = 96.dp,
+            minHeight = RATE_CARD_MIN_HEIGHT,
             valueStyle = MaterialTheme.typography.headlineSmall,
         )
     }

@@ -129,14 +129,11 @@ class BackupViewModel
             val passphrase = pendingExportPassphrase
             pendingExportPassphrase = null
             if (passphrase == null) {
-                _state.update {
-                    it.copy(
-                        isBusy = false,
-                        errorType = BackupErrorType.ExportFailed,
-                        successType = null,
-                        summary = null,
-                    )
-                }
+                // shortcut: a senha fica só em memória — se o processo morrer
+                // com o seletor aberto, ela se perde. Não é erro do usuário
+                // (ele nem chegou a exportar), então só registramos; um erro
+                // na tela sugeriria uma operação que nunca começou.
+                Log.w(TAG, "Exportação sem senha pendente (processo reiniciado com o seletor aberto)")
                 return
             }
             export(uri, passphrase)

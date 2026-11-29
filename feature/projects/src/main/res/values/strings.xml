@@ -27,6 +27,8 @@
     <string name="project_detail_new_task_priority_label">Prioridade</string>
     <string name="project_detail_new_task_due_date_label">Prazo (opcional)</string>
     <string name="project_detail_new_task_due_date_clear">Sem prazo</string>
+    <!-- Rótulo da ação de limpar o prazo (diferente do texto do campo vazio). -->
+    <string name="project_detail_new_task_due_date_clear_action">Limpar prazo</string>
     <string name="project_detail_new_task_due_date_format">dd/MM/yyyy</string>
     <!-- DEF-50 — padrão curto, usado na dica de feriado; antes era "dd/MM" fixo no código. -->
     <string name="project_detail_new_task_due_date_format_short">dd/MM</string>
@@ -37,20 +39,15 @@
     <!-- E3.5: destaque de que o prazo cai em fim de semana ou feriado. -->
     <string name="deadline_not_business_day">Atenção: este prazo cai em dia não útil.</string>
     <string name="project_detail_new_task_save">Salvar</string>
-    <string name="project_detail_new_task_cancel">Cancelar</string>
-
-    <!-- Task status labels -->
-
-    <!-- Task priority labels -->
 
     <!-- Task item menu -->
     <string name="project_detail_task_menu_move_doing">Mover para Em andamento</string>
     <string name="project_detail_task_menu_move_done">Mover para Concluída</string>
     <string name="project_detail_task_menu_move_todo">Mover para A fazer</string>
     <string name="project_detail_task_menu_delete">Excluir tarefa</string>
+    <string name="project_detail_delete_task_confirm_title">Excluir tarefa</string>
+    <string name="project_detail_delete_task_confirm_body">Deseja excluir esta tarefa? Esta ação não pode ser desfeita.</string>
     <string name="project_detail_task_menu_more">Mais opções</string>
-
-    <!-- Home: list and local account greeting -->
 
     <!-- Home (E2.1/E2.6 — diálogo de criar projeto + tag) -->
     <string name="home_create_project_title">Novo projeto</string>
@@ -67,6 +64,7 @@
     <string name="home_tag_manage_name_required">Informe um nome para a tag.</string>
     <string name="home_tag_manage_color_label">Cor</string>
     <string name="home_tag_manage_tag_selected">Selecionada</string>
+    <string name="home_edit_project_a11y">Editar o projeto %1$s</string>
     <string name="home_edit_project_action">Editar</string>
     <string name="home_edit_project_title">Editar projeto</string>
     <string name="home_edit_project_confirm">Salvar</string>
@@ -75,9 +73,10 @@
     <string name="common_close">Fechar</string>
 
     <!-- Erros do ProjectDetailViewModel (E4.6 — a UI resolve por chave) -->
-    <string name="project_detail_error_task_limit">Erro: limite de %1$d tarefas ativas atingido</string>
+    <string name="project_detail_error_task_limit">Limite de %1$d tarefas ativas atingido</string>
     <string name="project_detail_error_invalid_title">Título inválido</string>
     <string name="project_detail_error_invalid_transition">Transição de status inválida</string>
+    <string name="project_detail_error_stale_state">A tarefa foi alterada em outro lugar. Recarregue a lista.</string>
     <string name="project_detail_error_empty_title">Título da tarefa não pode ser vazio</string>
     <string name="project_detail_error_action_failed">Não foi possível concluir a operação. Tente novamente.</string>
     <string name="project_detail_error_project_not_found">Este projeto não existe mais.</string>
@@ -128,7 +127,7 @@
     <string name="home_sort_name_desc">Nome Z→A</string>
     <string name="home_sort_created_desc">Mais recentes</string>
     <string name="home_sort_created_asc">Mais antigas</string>
-    <string name="home_no_matches_title">Nenhum projeto encontrado</string>
+    <string name="home_no_matches_title">Nenhum projeto corresponde aos filtros</string>
     <string name="home_no_matches_title_with_query">Nenhum projeto encontrado para \"%1$s\"</string>
     <string name="home_no_matches_body">Ajuste a busca ou o filtro de tag para ver mais resultados.</string>
 

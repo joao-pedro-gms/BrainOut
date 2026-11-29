@@ -64,38 +64,37 @@ fun ProjectDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val projectName by viewModel.projectName.collectAsStateWithLifecycle()
+    val isActionRunning by viewModel.isActionRunning.collectAsStateWithLifecycle()
+    val dialogs = rememberProjectDetailDialogsState()
 
     // E2.8 — falhas de carga (Room) são expostas via banner de erro (não
     // snackbar) para evitar duplicação visual; as demais mensagens
     // transitórias (RN01, validação) passam pelo snackbar.
     val resolvedMessage = resolveTransientMessage(errorMessage)
-    val snackbarHostState = ProjectDetailSnackbarEffect(resolvedMessage, viewModel::clearError)
-
-    var showCreateDialog by rememberSaveable { mutableStateOf(false) }
-    var showDeleteProjectDialog by rememberSaveable { mutableStateOf(false) }
-    // Tarefa selecionada para edição de prioridade (RN02); não-nula abre
-    // [ChangeTaskPriorityDialog]. Só tarefas ativas chegam aqui (UI filtra).
-    // DEF-52 — o estado salvo guarda o **id** da tarefa, não o `Task`: a
-    // classe `Task` não tem `Saver`, então girar o aparelho com o diálogo
-    // aberto o fechava e perdia a tarefa selecionada.
-    val priorityDialogTaskId = rememberPriorityDialogTaskId()
-    // DEF-22 — tarefa selecionada para renomear; não-nula abre
-    // [RenameTaskDialog]. É o que torna `renameTask` alcançável.
-    val renameTaskId = rememberRenameTaskId()
+    // Com um diálogo aberto o erro já aparece inline dentro dele;
+    // mostrar o snackbar ao mesmo tempo duplicaria a mensagem na tela.
+    val snackbarMessage = if (dialogs.anyOpen) null else resolvedMessage
+    val snackbarHostState = ProjectDetailSnackbarEffect(snackbarMessage, viewModel::clearError)
 
     Scaffold(
         modifier = modifier.fillMaxSize().testTag("project_detail_$projectId"),
         topBar = {
             ProjectDetailTopBar(
+                projectName = projectName,
                 onBackClicked = onBackClicked,
-                onDeleteClicked = { showDeleteProjectDialog = true },
+                onDeleteClicked = {
+                    viewModel.clearError()
+                    dialogs.showDeleteProject.value = true
+                },
             )
         },
         floatingActionButton = {
-            NeoCreateActionButton(
-                onClick = { showCreateDialog = true },
-                label = stringResource(R.string.project_detail_new_task),
-                modifier = Modifier.testTag(ProjectDetailTestTags.NEW_TASK_FAB),
+            ProjectDetailFab(
+                onClick = {
+                    viewModel.clearError()
+                    dialogs.showCreate.value = true
+                },
             )
         },
         snackbarHost = { ProjectDetailSnackbarHost(snackbarHostState) },
@@ -105,53 +104,154 @@ fun ProjectDetailScreen(
             contentPadding = innerPadding,
             state = state,
             viewModel = viewModel,
-            onRenameTask = { renameTaskId.value = it.id },
-            onChangePriority = { task ->
+            onRequestRename = { task ->
+                viewModel.clearError()
+                dialogs.renameTaskId.value = task.id
+            },
+            onRequestPriorityChange = { task ->
                 // RN02 — defesa em profundidade: a UI também bloqueia
                 // tarefas DONE via DropdownMenuItem(enabled = false).
                 if (task.status != TaskStatus.DONE) {
-                    priorityDialogTaskId.value = task.id
+                    viewModel.clearError()
+                    dialogs.priorityTaskId.value = task.id
                 }
+            },
+            onRequestDeleteTask = { task ->
+                viewModel.clearError()
+                dialogs.deleteTaskId.value = task.id
             },
         )
     }
 
-    NewTaskDialogHost(
-        visible = showCreateDialog,
+    ProjectDetailDialogs(
+        dialogs = dialogs,
+        state = state,
         errorMessage = resolvedMessage,
-        onDismiss = { showCreateDialog = false },
+        isActionRunning = isActionRunning,
+        viewModel = viewModel,
+        onProjectDeleted = onProjectDeleted,
+    )
+}
+
+/**
+ * Estado de visibilidade dos diálogos do detalhe, guardado no estado
+ * salvo da Activity.
+ *
+ * DEF-52 — o que fica salvo é o **id** da tarefa, não o `Task`: a
+ * classe `Task` não tem `Saver`, então girar o aparelho com o diálogo
+ * aberto o fecharia e perderia a seleção.
+ */
+private class ProjectDetailDialogsState(
+    val showCreate: MutableState<Boolean>,
+    val showDeleteProject: MutableState<Boolean>,
+    val priorityTaskId: MutableState<String?>,
+    val renameTaskId: MutableState<String?>,
+    val deleteTaskId: MutableState<String?>,
+) {
+    val anyOpen: Boolean
+        get() =
+            showCreate.value ||
+                showDeleteProject.value ||
+                priorityTaskId.value != null ||
+                renameTaskId.value != null ||
+                deleteTaskId.value != null
+}
+
+@Composable
+private fun rememberProjectDetailDialogsState(): ProjectDetailDialogsState =
+    ProjectDetailDialogsState(
+        showCreate = rememberSaveable { mutableStateOf(false) },
+        showDeleteProject = rememberSaveable { mutableStateOf(false) },
+        priorityTaskId = rememberPriorityDialogTaskId(),
+        renameTaskId = rememberRenameTaskId(),
+        deleteTaskId = rememberDeleteTaskId(),
+    )
+
+/**
+ * Os cinco diálogos do detalhe, com a mesma regra de erro: uma falha
+ * aparece dentro do diálogo aberto e o erro anterior é limpo ao abrir
+ * ou fechar.
+ */
+@Composable
+private fun ProjectDetailDialogs(
+    dialogs: ProjectDetailDialogsState,
+    state: ProjectDetailUiState,
+    errorMessage: String?,
+    isActionRunning: Boolean,
+    viewModel: ProjectDetailViewModel,
+    onProjectDeleted: () -> Unit,
+) {
+    NewTaskDialogHost(
+        visible = dialogs.showCreate.value,
+        errorMessage = errorMessage,
+        isSubmitting = isActionRunning,
+        onDismiss = {
+            dialogs.showCreate.value = false
+            viewModel.clearError()
+        },
         onConfirm = { title, priority, dueDate ->
-            viewModel.addTask(title, priority, dueDate) { showCreateDialog = false }
+            viewModel.addTask(title, priority, dueDate) { dialogs.showCreate.value = false }
         },
         evaluateDeadline = { deadline -> viewModel.evaluateDeadline(deadline) },
     )
 
     DeleteProjectDialogHost(
-        visible = showDeleteProjectDialog,
-        onDismiss = { showDeleteProjectDialog = false },
+        visible = dialogs.showDeleteProject.value,
+        isSubmitting = isActionRunning,
+        onDismiss = {
+            dialogs.showDeleteProject.value = false
+            viewModel.clearError()
+        },
         onConfirm = {
-            showDeleteProjectDialog = false
-            viewModel.deleteProject(onDone = onProjectDeleted)
+            // Só fecha no sucesso: uma falha precisa ser vista no
+            // diálogo, com a opção de tentar de novo.
+            viewModel.deleteProject(
+                onDone = {
+                    dialogs.showDeleteProject.value = false
+                    onProjectDeleted()
+                },
+            )
+        },
+    )
+
+    DeleteTaskDialogHost(
+        taskId = dialogs.deleteTaskId.value,
+        tasks = state.tasks,
+        isSubmitting = isActionRunning,
+        onDismiss = {
+            dialogs.deleteTaskId.value = null
+            viewModel.clearError()
+        },
+        onConfirm = { task ->
+            viewModel.deleteTask(task) { dialogs.deleteTaskId.value = null }
         },
     )
 
     ChangeTaskPriorityDialogHost(
-        taskId = priorityDialogTaskId.value,
+        taskId = dialogs.priorityTaskId.value,
         tasks = state.tasks,
-        errorMessage = resolvedMessage,
-        onDismiss = { priorityDialogTaskId.value = null },
+        errorMessage = errorMessage,
+        isSubmitting = isActionRunning,
+        onDismiss = {
+            dialogs.priorityTaskId.value = null
+            viewModel.clearError()
+        },
         onConfirm = { task, newPriority ->
-            viewModel.changeTaskPriority(task, newPriority) { priorityDialogTaskId.value = null }
+            viewModel.changeTaskPriority(task, newPriority) { dialogs.priorityTaskId.value = null }
         },
     )
 
     RenameTaskDialogHost(
-        taskId = renameTaskId.value,
+        taskId = dialogs.renameTaskId.value,
         tasks = state.tasks,
-        errorMessage = resolvedMessage,
-        onDismiss = { renameTaskId.value = null },
+        errorMessage = errorMessage,
+        isSubmitting = isActionRunning,
+        onDismiss = {
+            dialogs.renameTaskId.value = null
+            viewModel.clearError()
+        },
         onConfirm = { task, newTitle ->
-            viewModel.renameTask(task, newTitle) { renameTaskId.value = null }
+            viewModel.renameTask(task, newTitle) { dialogs.renameTaskId.value = null }
         },
     )
 }
@@ -166,6 +266,16 @@ private fun ProjectDetailSnackbarHost(snackbarHostState: SnackbarHostState) {
     }
 }
 
+/** O botão de criar tarefa do detalhe do projeto. */
+@Composable
+private fun ProjectDetailFab(onClick: () -> Unit) {
+    NeoCreateActionButton(
+        onClick = onClick,
+        label = stringResource(R.string.project_detail_new_task),
+        modifier = Modifier.testTag(ProjectDetailTestTags.NEW_TASK_FAB),
+    )
+}
+
 /**
  * O diálogo de criar tarefa, aberto enquanto o botão de criação estiver
  * ativo.
@@ -174,6 +284,7 @@ private fun ProjectDetailSnackbarHost(snackbarHostState: SnackbarHostState) {
 private fun NewTaskDialogHost(
     visible: Boolean,
     errorMessage: String?,
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (title: String, priority: TaskPriority, dueDate: Instant?) -> Unit,
     evaluateDeadline: suspend (Instant?) -> DeadlineInfo,
@@ -181,6 +292,7 @@ private fun NewTaskDialogHost(
     if (!visible) return
     NewTaskDialog(
         errorMessage = errorMessage,
+        isSubmitting = isSubmitting,
         onDismiss = onDismiss,
         onConfirm = onConfirm,
         evaluateDeadline = evaluateDeadline,
@@ -194,6 +306,7 @@ private fun NewTaskDialogHost(
 @Composable
 private fun DeleteProjectDialogHost(
     visible: Boolean,
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
@@ -201,7 +314,30 @@ private fun DeleteProjectDialogHost(
     DeleteProjectDialog(
         onDismiss = onDismiss,
         onConfirm = onConfirm,
+        isSubmitting = isSubmitting,
     )
+}
+
+/**
+ * O diálogo de excluir tarefa, aberto enquanto houver uma tarefa
+ * selecionada. Fecha no sucesso; uma falha fica visível no snackbar.
+ */
+@Composable
+private fun DeleteTaskDialogHost(
+    taskId: String?,
+    tasks: List<Task>,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: (Task) -> Unit,
+) {
+    val target = remember(taskId, tasks) { taskById(tasks, taskId) }
+    if (target != null) {
+        DeleteTaskDialog(
+            onDismiss = onDismiss,
+            onConfirm = { onConfirm(target) },
+            isSubmitting = isSubmitting,
+        )
+    }
 }
 
 /**
@@ -212,8 +348,9 @@ private fun ProjectDetailContent(
     contentPadding: PaddingValues,
     state: ProjectDetailUiState,
     viewModel: ProjectDetailViewModel,
-    onRenameTask: (Task) -> Unit,
-    onChangePriority: (Task) -> Unit,
+    onRequestRename: (Task) -> Unit,
+    onRequestPriorityChange: (Task) -> Unit,
+    onRequestDeleteTask: (Task) -> Unit,
 ) {
     ProjectDetailBody(
         contentPadding = contentPadding,
@@ -228,9 +365,9 @@ private fun ProjectDetailContent(
                 onRetry = viewModel::retry,
                 onDismissError = viewModel::clearError,
                 onChangeStatus = viewModel::changeStatus,
-                onDeleteTask = viewModel::deleteTask,
-                onRenameTask = onRenameTask,
-                onChangePriority = { task, _ -> onChangePriority(task) },
+                onDeleteTask = onRequestDeleteTask,
+                onRenameTask = onRequestRename,
+                onChangePriority = onRequestPriorityChange,
             ),
     )
 }
@@ -284,6 +421,7 @@ private fun ChangeTaskPriorityDialogHost(
     taskId: String?,
     tasks: List<Task>,
     errorMessage: String?,
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Task, TaskPriority) -> Unit,
 ) {
@@ -291,6 +429,7 @@ private fun ChangeTaskPriorityDialogHost(
     if (target != null) {
         ChangeTaskPriorityDialog(
             errorMessage = errorMessage,
+            isSubmitting = isSubmitting,
             currentPriority = target.priority,
             onDismiss = onDismiss,
             onConfirm = { newPriority -> onConfirm(target, newPriority) },
@@ -309,6 +448,7 @@ private fun RenameTaskDialogHost(
     taskId: String?,
     tasks: List<Task>,
     errorMessage: String?,
+    isSubmitting: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (Task, String) -> Unit,
 ) {
@@ -316,6 +456,7 @@ private fun RenameTaskDialogHost(
     if (target != null) {
         RenameTaskDialog(
             errorMessage = errorMessage,
+            isSubmitting = isSubmitting,
             initialTitle = target.title,
             onDismiss = onDismiss,
             onConfirm = { newTitle -> onConfirm(target, newTitle) },
@@ -352,6 +493,10 @@ internal fun rememberPriorityDialogTaskId(): MutableState<String?> = rememberSav
 @Composable
 internal fun rememberRenameTaskId(): MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) }
 
+/** O id da tarefa em edição no diálogo de exclusão, guardado no estado salvo. */
+@Composable
+internal fun rememberDeleteTaskId(): MutableState<String?> = rememberSaveable { mutableStateOf<String?>(null) }
+
 /**
  * Resolve a tarefa em edição pelo id guardado no estado salvo.
  *
@@ -387,7 +532,7 @@ private fun ProjectDetailScreenPreview() {
                         onChangeStatus = { _, _ -> },
                         onDeleteTask = {},
                         onRenameTask = {},
-                        onChangePriority = { _, _ -> },
+                        onChangePriority = {},
                     ),
             )
         }

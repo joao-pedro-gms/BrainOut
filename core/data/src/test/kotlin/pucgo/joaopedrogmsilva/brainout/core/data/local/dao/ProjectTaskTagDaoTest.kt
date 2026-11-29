@@ -133,6 +133,48 @@ class ProjectTaskTagDaoTest {
         }
 
     @Test
+    fun `task observeForProject desempata por id quando prioridade e carimbo coincidem`() =
+        runTest {
+            projectDao.insert(sampleProject(id = "p-1", ownerId = "u-1"))
+            val instante = Instant.parse("2026-01-01T00:00:00Z")
+            listOf("t-b", "t-a").forEach {
+                taskDao.insert(sampleTask(id = it, projectId = "p-1", priorityCode = 2, createdAt = instante))
+            }
+
+            val tasks = taskDao.observeForProject("p-1").first()
+
+            assertThat(tasks.map { it.id }).containsExactly("t-a", "t-b").inOrder()
+        }
+
+    @Test
+    fun `observeAllForOwner desempata por id quando created_at coincide`() =
+        runTest {
+            projectDao.insert(sampleProject(id = "p-1", ownerId = "u-1"))
+            val instante = Instant.parse("2026-01-01T00:00:00Z")
+            listOf("t-b", "t-a").forEach {
+                taskDao.insert(sampleTask(id = it, projectId = "p-1", createdAt = instante))
+            }
+
+            val tasks = taskDao.observeAllForOwner("u-1").first()
+
+            assertThat(tasks.map { it.id }).containsExactly("t-a", "t-b").inOrder()
+        }
+
+    @Test
+    fun `tag observeForOwner ignora caixa e desempata por id`() =
+        runTest {
+            listOf(
+                sampleTag(id = "tag-b", ownerId = "u-3", name = "banana"),
+                sampleTag(id = "tag-a", ownerId = "u-3", name = "Banana"),
+                sampleTag(id = "tag-c", ownerId = "u-3", name = "Caju"),
+            ).forEach { tagDao.insert(it) }
+
+            val tags = tagDao.observeForOwner("u-3").first()
+
+            assertThat(tags.map { it.id }).containsExactly("tag-a", "tag-b", "tag-c").inOrder()
+        }
+
+    @Test
     fun `countActiveByProject excludes DONE tasks`() =
         runTest {
             projectDao.insert(sampleProject(id = "p-1", ownerId = "u-1"))

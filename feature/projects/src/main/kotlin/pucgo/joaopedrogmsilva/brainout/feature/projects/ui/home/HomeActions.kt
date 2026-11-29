@@ -37,6 +37,7 @@ private const val TAG: String = "BrainOut:HomeActions"
 private fun runAction(
     scope: CoroutineScope,
     errorSink: MutableStateFlow<HomeErrorType?>,
+    onFinish: () -> Unit = {},
     block: suspend () -> Unit,
 ) {
     scope.launch {
@@ -57,6 +58,8 @@ private fun runAction(
         } catch (e: Throwable) {
             Log.w(TAG, "Falha na acao da Home: " + e.message, e)
             errorSink.value = HomeErrorType.ActionFailed
+        } finally {
+            onFinish()
         }
     }
 }
@@ -88,8 +91,9 @@ internal fun runCreateProject(
     tagIds: List<String>,
     errorSink: MutableStateFlow<HomeErrorType?>,
     onSuccess: () -> Unit = {},
+    onFinish: () -> Unit = {},
 ) {
-    runAction(scope, errorSink) {
+    runAction(scope, errorSink, onFinish) {
         val ownerId = activeUserProvider.observeActiveUserId().first() ?: return@runAction
         useCase.invoke(
             name = name,
@@ -109,8 +113,9 @@ internal fun runUpdateProject(
     tagIds: List<String>,
     errorSink: MutableStateFlow<HomeErrorType?>,
     onSuccess: () -> Unit = {},
+    onFinish: () -> Unit = {},
 ) {
-    runAction(scope, errorSink) {
+    runAction(scope, errorSink, onFinish) {
         useCase.invoke(project, tagIds)
         onSuccess()
     }
@@ -122,8 +127,9 @@ internal fun runDeleteProject(
     useCase: DeleteProjectUseCase,
     projectId: String,
     errorSink: MutableStateFlow<HomeErrorType?>,
+    onFinish: () -> Unit = {},
 ) {
-    runAction(scope, errorSink) {
+    runAction(scope, errorSink, onFinish) {
         useCase.invoke(projectId)
     }
 }
@@ -136,8 +142,9 @@ internal fun runCreateTag(
     name: String,
     color: String,
     errorSink: MutableStateFlow<HomeErrorType?>,
+    onFinish: () -> Unit = {},
 ) {
-    runAction(scope, errorSink) {
+    runAction(scope, errorSink, onFinish) {
         val ownerId = activeUserProvider.observeActiveUserId().first() ?: return@runAction
         useCase.invoke(ownerId, name, color)
     }

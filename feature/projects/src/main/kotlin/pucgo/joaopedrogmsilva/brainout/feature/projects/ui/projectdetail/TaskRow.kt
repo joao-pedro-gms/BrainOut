@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskPriority
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
@@ -43,6 +42,7 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoTaskPriorityChip
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoTaskStatusChip
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
 import pucgo.joaopedrogmsilva.brainout.core.ui.R as UiR
@@ -58,7 +58,7 @@ internal fun TaskRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp)),
+                .clip(RoundedCornerShape(NeoRadii.card)),
         // DEF-22 — o preenchimento `surfaceVariant.copy(alpha = 0.4f)`
         // dava 1.06:1 / 1.11:1 contra o fundo: a linha da tarefa era
         // praticamente invisível. `surfaceVariant` puro sobe para
@@ -201,7 +201,7 @@ private fun TaskRowMenu(
             enabled = task.status != TaskStatus.DONE,
             onClick = {
                 onDismiss()
-                actions.onChangePriority(task, task.priority)
+                actions.onChangePriority(task)
             },
             modifier = Modifier.testTag(ProjectDetailTestTags.TASK_ITEM_MENU_CHANGE_PRIORITY),
         )
@@ -286,7 +286,7 @@ private fun TaskRowPreview() {
                         onChangeStatus = { _, _ -> },
                         onDeleteTask = {},
                         onRenameTask = {},
-                        onChangePriority = { _, _ -> },
+                        onChangePriority = {},
                     ),
             )
         }

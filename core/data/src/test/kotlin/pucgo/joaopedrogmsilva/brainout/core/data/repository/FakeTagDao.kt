@@ -38,7 +38,10 @@ internal class FakeTagDao : TagDao {
 
     override suspend fun insert(tag: TagEntity): Long {
         // O índice UNIQUE `(owner_id, name)` é o que o Room rejeita
-        // — o fake reproduz a mesma regra.
+        // — o fake reproduz a mesma regra, além da PK duplicada.
+        if (tags.containsKey(tag.id)) {
+            throw SQLiteConstraintException("UNIQUE constraint failed: tags.id")
+        }
         if (tags.values.any { it.ownerId == tag.ownerId && it.name == tag.name }) {
             throw SQLiteConstraintException("UNIQUE constraint failed: tags.owner_id, tags.name")
         }

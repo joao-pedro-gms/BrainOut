@@ -5,7 +5,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,13 +19,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.feature.settings.R
 import pucgo.joaopedrogmsilva.brainout.feature.settings.viewmodel.BackupSuccessType
@@ -54,8 +62,9 @@ private const val BACKUP_FILE_EXTENSION: String = "bnbak"
  * amplo ao armazenamento — o usuário escolhe um arquivo por vez.
  *
  * @param onRestoreCompleted invocado depois de uma restauração bem
- *  sucedida — o `NavHost` usa o gancho para voltar à tela de login,
- *  já que a sessão foi invalidada.
+ *  sucedida — o `NavHost` usa o gancho para voltar à Home. A sessão
+ *  **é preservada** pela restauração (as credenciais e as outras
+ *  contas não são tocadas), então o usuário continua conectado.
  */
 @Composable
 fun BackupSection(
@@ -90,6 +99,10 @@ fun BackupSection(
 
     LaunchedEffect(state.successType) {
         if (state.successType == BackupSuccessType.Restored) {
+            // Consome o evento: sem o dismiss, o sucesso persistido no
+            // estado re-disparava o gancho a cada recomposição da aba
+            // e arrancava o usuário de Configurações.
+            viewModel.dismissMessage()
             onRestoreCompleted()
         }
     }
@@ -150,12 +163,7 @@ internal fun BackupContent(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(NeoSpacing.xs),
     ) {
-        Text(
-            text = stringResource(id = R.string.settings_section_backup).uppercase(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = NeoSpacing.xxs, bottom = NeoSpacing.xxs),
-        )
+        SettingsSectionHeader(R.string.settings_section_backup)
         SettingsCard {
             SettingsRow(
                 option =
@@ -190,6 +198,26 @@ internal fun BackupContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = NeoSpacing.xxs),
         )
+        if (state.isBusy) {
+            // Antes a operação só desabilitava as linhas: o usuário não
+            // sabia se algo estava acontecendo, e o TalkBack não
+            // anunciava nada.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(NeoSpacing.xs),
+                modifier =
+                    Modifier
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag(BackupTestTags.PROGRESS),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(NeoSizes.iconMeta))
+                Text(
+                    text = stringResource(id = R.string.settings_backup_in_progress),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         BackupMessage(state = state, onDismiss = onDismissMessage)
     }
 }
@@ -216,6 +244,7 @@ object BackupTestTags {
     const val CONFIRM: String = "settings_backup_confirm"
     const val CANCEL: String = "settings_backup_cancel"
     const val REPLACE_CONFIRM: String = "settings_backup_replace_confirm"
+    const val PROGRESS: String = "settings_backup_progress"
     const val MESSAGE: String = "settings_backup_message"
     const val MESSAGE_DISMISS: String = "settings_backup_message_dismiss"
     const val SUMMARY: String = "settings_backup_summary"

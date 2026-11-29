@@ -32,6 +32,9 @@ sealed interface ProjectDetailError {
     /** Título inválido (regra do domínio). */
     data object InvalidTitle : ProjectDetailError
 
+    /** A tarefa mudou de estado entre a leitura da tela e a gravação. */
+    data object StaleState : ProjectDetailError
+
     /** Transição de status não permitida. */
     data object InvalidTransition : ProjectDetailError
 

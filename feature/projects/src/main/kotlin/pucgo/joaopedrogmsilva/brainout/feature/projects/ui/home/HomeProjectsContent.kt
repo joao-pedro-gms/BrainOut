@@ -5,12 +5,14 @@ package pucgo.joaopedrogmsilva.brainout.feature.projects.ui.home
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,8 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.domain.repository.SortOrder
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoWindowInfo
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoLayout
@@ -129,7 +132,7 @@ internal fun HomeProjectsContent(
             }
         }
     } else {
-        androidx.compose.foundation.lazy.LazyColumn(
+        LazyColumn(
             modifier = contentModifier,
             verticalArrangement = Arrangement.spacedBy(NeoSpacing.sm),
             // A barra de navegação (80 dp) mais a folga do respiro entre a
@@ -159,7 +162,7 @@ private fun HomeProjectCardItem(
     actions: HomeProjectsActions,
     itemModifier: Modifier,
 ) {
-    androidx.compose.foundation.layout.Box(itemModifier) {
+    Box(itemModifier) {
         ProjectCard(
             item = card,
             onClick = { actions.onOpenProject(card.project.id) },
@@ -203,6 +206,7 @@ private fun HomeProjectsHeader(
                 },
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
         )
         // Toggle de filtros Ativos / Concluídos (RN03 — E2.5).
         // Fica sempre visível para que o usuário possa alternar mesmo
@@ -242,7 +246,7 @@ private fun HomeProjectsStatus(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 120.dp),
+                    .heightIn(min = NeoSizes.emptyStateMinHeight),
         )
     } else if (state.projects.isEmpty() && state.isLoading) {
         // E2.8 — loader enquanto o Flow do Room não emite a
@@ -261,7 +265,7 @@ private fun HomeProjectsStatus(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 160.dp),
+                        .heightIn(min = NeoSizes.emptyStateMinHeight),
             )
         } else if (state.currentFilter == HomeProjectFilter.Completed) {
             HomeEmptyState(
@@ -270,7 +274,7 @@ private fun HomeProjectsStatus(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 160.dp),
+                        .heightIn(min = NeoSizes.emptyStateMinHeight),
             )
         } else {
             HomeEmptyState(
@@ -279,7 +283,7 @@ private fun HomeProjectsStatus(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 160.dp),
+                        .heightIn(min = NeoSizes.emptyStateMinHeight),
             )
         }
     }

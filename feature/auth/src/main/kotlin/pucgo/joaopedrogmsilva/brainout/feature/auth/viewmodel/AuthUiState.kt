@@ -10,5 +10,6 @@ data class AuthUiState(
     val usernameError: AuthErrorType? = null,
     val passwordError: AuthErrorType? = null,
     val passwordConfirmationError: AuthErrorType? = null,
-    val errorMessage: AuthErrorType? = null,
+    /** Erro de envio (banner) — erros de campo ficam nos slots acima. */
+    val submissionError: AuthErrorType? = null,
 )

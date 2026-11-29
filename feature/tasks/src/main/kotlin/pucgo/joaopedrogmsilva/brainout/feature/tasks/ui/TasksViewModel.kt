@@ -114,8 +114,12 @@ class TasksViewModel
         /** Estado de leitura compartilhado com o Painel (retry + erro). */
         private val loadState = TasksLoadState()
 
-        /** Mensagem de erro pendente para a UI (E2.8). */
-        val errorMessage: StateFlow<TasksErrorType?> = loadState.errorMessage
+        /**
+         * Mensagem de erro pendente (E2.8). A UI lê o erro de
+         * [TasksUiState.errorMessage]; este fluxo duplicado existe só
+         * para os testes do módulo — por isso `internal`.
+         */
+        internal val errorMessage: StateFlow<TasksErrorType?> = loadState.errorMessage
 
         /**
          * Filtro de prioridade selecionado na UI (`null` = todas).

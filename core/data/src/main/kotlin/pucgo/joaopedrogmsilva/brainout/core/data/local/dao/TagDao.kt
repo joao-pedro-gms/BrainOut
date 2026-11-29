@@ -31,7 +31,7 @@ interface TagDao {
      * Usado pelo `HomeViewModel` para popular o diálogo de seleção
      * de tags ao criar/editar projeto.
      */
-    @Query("SELECT * FROM tags WHERE owner_id = :ownerId ORDER BY name")
+    @Query("SELECT * FROM tags WHERE owner_id = :ownerId ORDER BY name COLLATE NOCASE, id")
     fun observeForOwner(ownerId: String): Flow<List<TagEntity>>
 
     /** Busca pontual por `id`. Retorna `null` se não existir. */

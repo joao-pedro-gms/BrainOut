@@ -5,9 +5,9 @@
 
     <!--
       POST_NOTIFICATIONS (E3.6): exigida no Android 13+ (API 33) para
-      publicar os lembretes de prazo. O pedido runtime acontece em
-      MainActivity, na primeira entrada na Home; negativa é registrada
-      em SessionStore para não insistir.
+      publicar os lembretes de prazo. O pedido runtime acontece no
+      destino Home do NavHost; negativa é registrada em SessionStore
+      para não insistir.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -49,6 +49,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.BrainOut">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -58,7 +59,7 @@
 
         <!--
           Receiver da notificação de prazo (E3.6). Não exportado: só o
-          app dispara os intents de ação (Concluir / Dispensar).
+          app dispara o intent da ação "Concluir".
         -->
         <receiver
             android:name=".notifications.DeadlineReceiver"

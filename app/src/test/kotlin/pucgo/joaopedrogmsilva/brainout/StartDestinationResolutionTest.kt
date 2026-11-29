@@ -27,6 +27,43 @@ class StartDestinationResolutionTest {
         }
 
     @Test
+    fun `sessao orfa e limpa antes de decidir a rota inicial`() =
+        runBlocking {
+            var cleared = false
+
+            val hasActiveUser =
+                resolveActiveSession(
+                    currentUserId = { "u1" },
+                    currentUser = { null },
+                    clearSession = { cleared = true },
+                )
+
+            assertThat(hasActiveUser).isFalse()
+            assertThat(cleared).isTrue()
+        }
+
+    @Test
+    fun `sessao ausente nao limpa nada e nao consulta o usuario`() =
+        runBlocking {
+            var cleared = false
+            var userLookups = 0
+
+            val hasActiveUser =
+                resolveActiveSession(
+                    currentUserId = { null },
+                    currentUser = {
+                        userLookups++
+                        null
+                    },
+                    clearSession = { cleared = true },
+                )
+
+            assertThat(hasActiveUser).isFalse()
+            assertThat(cleared).isFalse()
+            assertThat(userLookups).isEqualTo(0)
+        }
+
+    @Test
     fun `cancelamento da leitura da sessao e propagado`() =
         runBlocking {
             val cancellation = CancellationException("activity encerrada")

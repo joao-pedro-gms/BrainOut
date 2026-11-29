@@ -5,6 +5,9 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import pucgo.joaopedrogmsilva.brainout.core.data.local.LocalTransaction
 import pucgo.joaopedrogmsilva.brainout.core.data.local.dao.TagDao
 import pucgo.joaopedrogmsilva.brainout.core.data.local.entity.ProjectEntity
@@ -17,7 +20,13 @@ import pucgo.joaopedrogmsilva.brainout.core.domain.repository.TagRepository
  *
  * Cobre o mapeamento Entity ↔ Domain, a escrita transacional e o
  * `observeByProjectIds` introduzido no P2 de tags-por-projeto.
+ *
+ * Roda no Robolectric porque `SQLiteConstraintException.message` é um
+ * stub nulo no android.jar — o teste de tradução depende da mensagem
+ * real da restrição.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class TagRepositoryImplTest {
     @Test
     fun `findById mapeia entidade para dominio`() =
@@ -116,6 +125,24 @@ class TagRepositoryImplTest {
 
             assertThat(failure).isInstanceOf(DuplicateTagNameException::class.java)
             assertThat((failure as DuplicateTagNameException).name).isEqualTo("Urgente")
+        }
+
+    @Test
+    fun `create so traduz a violacao do nome unico e propaga outras restricoes`() =
+        runTest {
+            val tagDao = FakeTagDao()
+            val repository = newRepository(tagDao)
+            val tag = sampleTag()
+            repository.create(tag)
+
+            // PK duplicada não é "nome de tag duplicado": precisa subir
+            // crua para não mentir sobre a causa da falha.
+            val failure =
+                runCatching {
+                    repository.create(tag.copy(name = "Outro nome"))
+                }.exceptionOrNull()
+
+            assertThat(failure).isInstanceOf(android.database.sqlite.SQLiteConstraintException::class.java)
         }
 
     @Test

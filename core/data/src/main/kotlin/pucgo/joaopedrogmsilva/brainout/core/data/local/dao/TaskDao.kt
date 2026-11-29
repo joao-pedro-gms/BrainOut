@@ -29,7 +29,8 @@ interface TaskDao {
      * (mais antiga primeiro dentro da mesma prioridade).
      */
     @Query(
-        "SELECT * FROM tasks WHERE project_id = :projectId ORDER BY priority_code DESC, created_at",
+        "SELECT * FROM tasks WHERE project_id = :projectId " +
+            "ORDER BY priority_code DESC, created_at, id",
     )
     fun observeForProject(projectId: String): Flow<List<TaskEntity>>
 
@@ -42,7 +43,7 @@ interface TaskDao {
         SELECT t.* FROM tasks t
         INNER JOIN projects p ON p.id = t.project_id
         WHERE p.owner_id = :ownerId
-        ORDER BY t.created_at DESC
+        ORDER BY t.created_at DESC, t.id
         """,
     )
     fun observeAllForOwner(ownerId: String): Flow<List<TaskEntity>>
@@ -93,6 +94,10 @@ interface TaskDao {
     /** Busca pontual por `id`. Retorna `null` se não existir. */
     @Query("SELECT * FROM tasks WHERE id = :id LIMIT 1")
     suspend fun findById(id: String): TaskEntity?
+
+    /** Ids das tarefas de um projeto — cancelamento de lembretes na exclusão. */
+    @Query("SELECT id FROM tasks WHERE project_id = :projectId")
+    suspend fun findIdsByProject(projectId: String): List<String>
 
     /**
      * Conta tarefas **ativas** (status != 'DONE') de um projeto.

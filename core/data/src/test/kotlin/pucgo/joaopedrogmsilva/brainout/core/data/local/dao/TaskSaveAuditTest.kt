@@ -17,6 +17,7 @@ import pucgo.joaopedrogmsilva.brainout.core.data.local.RoomLocalTransaction
 import pucgo.joaopedrogmsilva.brainout.core.data.local.entity.TaskEntity
 import pucgo.joaopedrogmsilva.brainout.core.data.local.inMemoryDatabase
 import pucgo.joaopedrogmsilva.brainout.core.data.repository.TaskRepositoryImpl
+import pucgo.joaopedrogmsilva.brainout.core.domain.error.ProjectTaskLimitReachedException
 import pucgo.joaopedrogmsilva.brainout.core.domain.error.TaskNotFoundException
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
@@ -202,6 +203,22 @@ class TaskSaveAuditTest {
             assertThat(projectDao.findById("p-1")?.isCompleted).isFalse()
         }
 
+    /**
+     * A reconciliação vale nos dois sentidos: um projeto marcado como
+     * concluído que ainda tem tarefas ativas é desmarcado.
+     */
+    @Test
+    fun `reconciliacao desmarca projeto concluido que ainda tem ativas`() =
+        runTest {
+            projectDao.insert(sampleProject(isCompleted = true))
+            taskDao.insert(sampleTask(id = "t-legada", status = "DONE", completedAt = null))
+            taskDao.insert(sampleTask(id = "t-ativa", status = "DOING"))
+
+            repository().completeAndCascade("t-legada")
+
+            assertThat(projectDao.findById("p-1")?.isCompleted).isFalse()
+        }
+
     @Test
     fun `edicoes locais repetidas preservam o estado final`() =
         runTest {
@@ -282,11 +299,14 @@ class TaskSaveAuditTest {
         }
 
     // ------------------------------------------------------------------
-    // ACHADO 7 — reabertura ignora o limite RN01 de tarefas ativas.
+    // ACHADO 7 (CORRIGIDO) — reabertura revalida o limite RN01 de
+    // tarefas ativas. O teste antes provava o bug (50 ativas + reopen
+    // = 51); agora prova a invariante: a reabertura é recusada e a
+    // contagem não muda.
     // ------------------------------------------------------------------
 
     @Test
-    fun `ACHADO 7 reabertura ultrapassa o limite de tarefas ativas`() =
+    fun `ACHADO 7 reabertura respeita o limite de tarefas ativas`() =
         runTest {
             projectDao.insert(sampleProject())
             // 50 tarefas ativas + 1 DONE = limite de RN01 já no teto.
@@ -295,9 +315,26 @@ class TaskSaveAuditTest {
 
             assertThat(taskDao.countActiveByProject("p-1")).isEqualTo(50)
 
+            val thrown =
+                runCatching { repository().reopenAndCascade("z-done", TaskStatus.DOING) }
+                    .exceptionOrNull()
+
+            assertThat(thrown).isInstanceOf(ProjectTaskLimitReachedException::class.java)
+            assertThat(taskDao.countActiveByProject("p-1")).isEqualTo(50)
+            assertThat(taskDao.findById("z-done")?.status).isEqualTo("DONE")
+        }
+
+    @Test
+    fun `reabertura abaixo do teto volta a marcar o projeto como ativo`() =
+        runTest {
+            projectDao.insert(sampleProject(isCompleted = true))
+            // 49 ativas + 1 DONE: reabrir chega a 50, que é o teto.
+            repeat(49) { i -> taskDao.insert(sampleTask(id = "a-$i", status = "DOING")) }
+            taskDao.insert(sampleTask(id = "z-done", status = "DONE", completedAt = Instant.EPOCH))
+
             repository().reopenAndCascade("z-done", TaskStatus.DOING)
 
-            // Nenhum caminho revalidou RN01 na reabertura.
-            assertThat(taskDao.countActiveByProject("p-1")).isEqualTo(51)
+            assertThat(taskDao.countActiveByProject("p-1")).isEqualTo(50)
+            assertThat(projectDao.findById("p-1")?.isCompleted).isFalse()
         }
 }

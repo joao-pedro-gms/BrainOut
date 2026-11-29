@@ -6,9 +6,10 @@
 // - taxa de conclusão semanal (e global) em cartões de percentual.
 //
 // Orquestrador puro: roteia estado (erro/loading/body) para os composables
-// extraídos em `ui/DashboardErrorBanner.kt`, `ui/DashboardLoading.kt`,
-// `ui/DashboardEmptyState.kt`, `ui/DashboardProjectStateCard.kt`,
-// `ui/DashboardPriorityChart.kt` e `ui/DashboardCompletionRateCards.kt`.
+// extraídos em `ui/DashboardErrorBanner.kt`, `ui/DashboardEmptyState.kt`,
+// `ui/DashboardProjectStateCard.kt`, `ui/DashboardPriorityChart.kt` e
+// `ui/DashboardCompletionRateCards.kt` — o loading usa o `NeoLoadingState`
+// do `:core:ui` diretamente.
 //
 // Todos os dados vêm de Flows reativos do Room via DashboardViewModel:
 // quando o banco muda, os gráficos atualizam sem recarregar.
@@ -34,9 +35,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoLoadingState
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoWindowInfo
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
@@ -68,6 +72,7 @@ fun DashboardScreen(
             TasksTopBar(
                 titleRes = R.string.dashboard_screen_title,
                 onBackClicked = onBackClicked,
+                backTestTag = DashboardTestTags.DASHBOARD_BACK_BUTTON,
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -84,6 +89,10 @@ fun DashboardScreen(
 /** Identificadores para testes de UI Compose. */
 object DashboardTestTags {
     const val LOADING: String = "dashboard_loading"
+
+    // Tag própria do botão de voltar — antes o Painel dividia
+    // `tasks_back_button` com a aba Tarefas via `TasksTopBar`.
+    const val DASHBOARD_BACK_BUTTON: String = "dashboard_back_button"
     const val EMPTY: String = "dashboard_empty"
     const val PROJECT_STATE_CARD: String = "dashboard_project_state_card"
     const val PROJECT_ACTIVE_COUNT: String = "dashboard_project_active_count"
@@ -131,7 +140,11 @@ internal fun DashboardContent(
                     onRetry = onRetry,
                     onDismiss = onDismissError,
                 )
-            state.isLoading -> DashboardLoading()
+            state.isLoading ->
+                NeoLoadingState(
+                    text = stringResource(id = R.string.dashboard_loading_aria_label),
+                    modifier = Modifier.testTag(DashboardTestTags.LOADING),
+                )
             else -> DashboardBody(state = state)
         }
     }

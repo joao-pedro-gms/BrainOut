@@ -34,6 +34,7 @@ fun HomeScreen(
     val listState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentFilter by viewModel.projectFilter.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val isActionRunning by viewModel.isActionRunning.collectAsStateWithLifecycle()
 
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var editingProjectId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -41,15 +42,7 @@ fun HomeScreen(
 
     // DEF-72 — sem sessão (carregando ou sem login) a Home não
     // inventa uma identidade: a TopAppBar mostra a saudação genérica.
-    val homeUser: HomeUser? =
-        when (val current = userState) {
-            HomeUserState.Loading, HomeUserState.SignedOut -> null
-            is HomeUserState.SignedIn ->
-                HomeUser(
-                    displayName = current.displayName,
-                    initials = current.initials,
-                )
-        }
+    val homeUser: HomeUser? = userState.toHomeUserOrNull()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -58,7 +51,10 @@ fun HomeScreen(
         },
         floatingActionButton = {
             HomeFloatingActionButton(
-                onCreateProjectClicked = { showCreateDialog = true },
+                onCreateProjectClicked = {
+                    viewModel.clearError()
+                    showCreateDialog = true
+                },
             )
         },
         containerColor = MaterialTheme.colorScheme.background,
@@ -85,19 +81,56 @@ fun HomeScreen(
                     onSearchQueryChange = viewModel::onSearchQueryChange,
                     onTagFilterChange = viewModel::onTagFilterChange,
                     onSortOrderChange = viewModel::onSortOrderChange,
-                    onEditProject = { editingProjectId = it },
+                    onEditProject = {
+                        viewModel.clearError()
+                        editingProjectId = it
+                    },
                 ),
         )
     }
 
+    HomeProjectDialogs(
+        listState = listState,
+        isActionRunning = isActionRunning,
+        showCreateDialog = showCreateDialog,
+        editingItem = editingItem,
+        viewModel = viewModel,
+        onCreateDismissed = { showCreateDialog = false },
+        onEditDismissed = { editingProjectId = null },
+    )
+}
+
+/**
+ * Os diálogos de criar/editar projeto, com o erro de ação já filtrado
+ * (falha de carga fica no banner da lista, não dentro do diálogo).
+ */
+@Composable
+private fun HomeProjectDialogs(
+    listState: HomeUiState,
+    isActionRunning: Boolean,
+    showCreateDialog: Boolean,
+    editingItem: ProjectCardItem?,
+    viewModel: HomeViewModel,
+    onCreateDismissed: () -> Unit,
+    onEditDismissed: () -> Unit,
+) {
+    val dialogErrorMessage =
+        listState.errorMessage
+            ?.takeUnless { it == HomeErrorType.LoadFailed }
+            ?.let { resolveHomeErrorMessage(it) }
+
     if (showCreateDialog) {
         CreateProjectDialog(
-            errorMessage = listState.errorMessage?.let { resolveHomeErrorMessage(it) },
+            errorMessage = dialogErrorMessage,
+            isSubmitting = isActionRunning,
             availableTags = listState.availableTags,
-            onDismiss = { showCreateDialog = false },
+            onDismiss = {
+                onCreateDismissed()
+                viewModel.clearError()
+            },
             onCreateTag = { name, color -> viewModel.createTag(name, color) },
             onCreateProject = { name, description, tagIds ->
-                viewModel.createProject(name, description, tagIds) { showCreateDialog = false }
+                viewModel.createProject(name, description, tagIds) { onCreateDismissed() }
             },
         )
     }
@@ -105,16 +138,31 @@ fun HomeScreen(
     editingItem?.let { item ->
         EditProjectDialog(
             item = item,
-            errorMessage = listState.errorMessage?.let { resolveHomeErrorMessage(it) },
+            errorMessage = dialogErrorMessage,
+            isSubmitting = isActionRunning,
             availableTags = listState.availableTags,
-            onDismiss = { editingProjectId = null },
+            onDismiss = {
+                onEditDismissed()
+                viewModel.clearError()
+            },
             onCreateTag = { name, color -> viewModel.createTag(name, color) },
             onUpdateProject = { project, tagIds ->
-                viewModel.updateProject(project, tagIds) { editingProjectId = null }
+                viewModel.updateProject(project, tagIds) { onEditDismissed() }
             },
         )
     }
 }
+
+/** Traduz o estado de sessão na identidade exibida na barra da Home. */
+private fun HomeUserState.toHomeUserOrNull(): HomeUser? =
+    when (this) {
+        HomeUserState.Loading, HomeUserState.SignedOut -> null
+        is HomeUserState.SignedIn ->
+            HomeUser(
+                displayName = displayName,
+                initials = initials,
+            )
+    }
 
 /** Identificadores usados por testes Compose. */
 object HomeTestTags {

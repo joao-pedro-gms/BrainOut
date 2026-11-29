@@ -1,6 +1,8 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
 package pucgo.joaopedrogmsilva.brainout.core.domain.model
 
+import pucgo.joaopedrogmsilva.brainout.core.domain.error.InvalidModelException
+
 /**
  * Estado de uma [Task] dentro do fluxo de trabalho.
  *
@@ -34,4 +36,17 @@ enum class TaskStatus {
             DOING -> target == TODO || target == DONE
             DONE -> target == DOING
         }
+
+    companion object {
+        /**
+         * Converte o nome persistido em `tasks.status`.
+         *
+         * Um valor desconhecido (banco ou backup corrompido) falha com
+         * [InvalidModelException] em vez de `IllegalArgumentException`
+         * cru de `valueOf`, para a camada de cima classificar o erro.
+         */
+        fun fromStorage(value: String): TaskStatus =
+            entries.firstOrNull { it.name == value }
+                ?: throw InvalidModelException("Status de tarefa inválido: $value")
+    }
 }

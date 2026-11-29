@@ -126,6 +126,8 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    // Resolução do `ThemeViewModel` de Configurações no NavHost.
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     // Hilt
     implementation(libs.hilt.android)
@@ -159,8 +161,4 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.espresso.core)
-
-    // Robolectric (E4.6 — smoke test de i18n: R.string não vazio em pt e en).
-    testImplementation(libs.robolectric)
-    testImplementation(libs.androidx.test.core)
 }

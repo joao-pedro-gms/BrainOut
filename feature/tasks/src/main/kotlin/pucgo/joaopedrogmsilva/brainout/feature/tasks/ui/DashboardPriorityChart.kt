@@ -29,7 +29,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskPriority
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoCard
@@ -43,6 +45,9 @@ import pucgo.joaopedrogmsilva.brainout.feature.tasks.R
 
 private const val BAR_TO_SLOT_RATIO: Float = 0.55f
 
+/** Altura do canvas das barras — fixa: a proporção vem das contagens, não do espaço. */
+private val CHART_HEIGHT: Dp = 160.dp
+
 @Composable
 internal fun PriorityChart(counts: List<Int>) {
     val labels = TaskPriority.entries.map { NeoTaskPriorityLabel(it) }
@@ -51,12 +56,13 @@ internal fun PriorityChart(counts: List<Int>) {
     // lista — a legenda abaixo amarra barra → cor → rótulo.
     val barColors = TaskPriority.entries.map { neoPriorityContainer(it.priorityCode) }
     val maxCount = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
-    // `zip` em vez de índice: a lista de rótulos tem um item por
-    // nível de prioridade e a de contagens pode ter outro tamanho —
-    // indexar as duas em paralelo estourava `IndexOutOfBounds`.
+    // O formato da entrada ("Rótulo: contagem") vem dos recursos para
+    // acompanhar o idioma; `zip` em vez de índice porque a lista de
+    // rótulos tem um item por nível e a de contagens pode ter outro
+    // tamanho — indexar as duas em paralelo estourava `IndexOutOfBounds`.
     val chartDescription =
         counts
-            .zip(labels) { count, label -> "$label: $count" }
+            .zip(labels) { count, label -> stringResource(id = R.string.dashboard_priority_chart_entry, label, count) }
             .joinToString(separator = ", ")
 
     NeoCard(
@@ -69,6 +75,7 @@ internal fun PriorityChart(counts: List<Int>) {
         Text(
             text = stringResource(id = R.string.dashboard_priority_title),
             style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() },
             color = MaterialTheme.colorScheme.onSurface,
         )
         PriorityBarsCanvas(
@@ -111,7 +118,7 @@ private fun PriorityBarsCanvas(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .height(160.dp)
+                .height(CHART_HEIGHT)
                 .semantics { contentDescription = chartDescription },
     ) {
         // `coerceAtLeast(1)`: com a lista vazia a divisão daria

@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoCard
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.feature.tasks.R
@@ -31,6 +33,7 @@ internal fun ProjectStateCard(
         Text(
             text = stringResource(id = R.string.dashboard_projects_title),
             style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.semantics { heading() },
             color = MaterialTheme.colorScheme.onSurface,
         )
         Row(

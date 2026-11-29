@@ -81,7 +81,7 @@ fun NeoInfoChip(
         Box(modifier = Modifier.clearAndSetSemantics { contentDescription = label }) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
                 color = labelColor,
                 modifier = Modifier.padding(horizontal = NeoSpacing.xs, vertical = NeoSpacing.xxs),
             )

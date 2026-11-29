@@ -4,14 +4,15 @@ package pucgo.joaopedrogmsilva.brainout.core.ui.components
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
@@ -20,6 +21,7 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 
 /**
  * Variação de cor do bloco de ação.
@@ -92,16 +94,23 @@ fun NeoActionButton(
                 .heightIn(min = NeoSizes.buttonMinHeight)
                 .border(NeoBorders.default, borderColor, shape),
     ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier =
-                    Modifier
-                        .height(NeoSizes.iconMeta)
-                        .then(if (loadingTestTag != null) Modifier.testTag(loadingTestTag) else Modifier),
-                strokeWidth = NeoBorders.default,
-                color = contentColor,
-            )
-        } else {
+        // O rótulo fica visível durante o carregamento: a especificação
+        // pede "Salvando…" ao lado do progresso, e sem o texto o botão
+        // perde o nome acessível justo quando está desabilitado.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(NeoSpacing.xs),
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier =
+                        Modifier
+                            .size(NeoSizes.icon)
+                            .then(if (loadingTestTag != null) Modifier.testTag(loadingTestTag) else Modifier),
+                    strokeWidth = NeoBorders.default,
+                    color = contentColor,
+                )
+            }
             Text(text)
         }
     }
@@ -111,7 +120,7 @@ fun NeoActionButton(
 @Composable
 private fun NeoActionButtonPreview() {
     BrainOutTheme {
-        Row(horizontalArrangement = Arrangement.spacedBy(NeoBorders.focusGap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(NeoSpacing.sm)) {
             NeoActionButton("Salvar", {})
             NeoActionButton("Excluir", {}, variant = NeoActionVariant.Danger)
             NeoActionButton("Salvando", {}, enabled = false)
@@ -123,7 +132,7 @@ private fun NeoActionButtonPreview() {
 @Composable
 private fun NeoActionButtonDarkPreview() {
     BrainOutTheme(darkTheme = true) {
-        Row(horizontalArrangement = Arrangement.spacedBy(NeoBorders.focusGap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(NeoSpacing.sm)) {
             NeoActionButton("Salvar", {})
             NeoActionButton("Excluir", {}, variant = NeoActionVariant.Danger)
         }

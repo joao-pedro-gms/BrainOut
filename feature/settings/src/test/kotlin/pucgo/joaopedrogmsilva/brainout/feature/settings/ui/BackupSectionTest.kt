@@ -40,6 +40,7 @@ import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.ExportBackupUseCase
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.InspectBackupUseCase
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.RestoreBackupUseCase
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
+import pucgo.joaopedrogmsilva.brainout.feature.settings.viewmodel.BackupErrorType
 import pucgo.joaopedrogmsilva.brainout.feature.settings.viewmodel.BackupSuccessType
 import pucgo.joaopedrogmsilva.brainout.feature.settings.viewmodel.BackupUiState
 import pucgo.joaopedrogmsilva.brainout.feature.settings.viewmodel.BackupViewModel
@@ -122,19 +123,41 @@ class BackupSectionTest {
 
     @Test
     fun `erro do viewmodel e exibido na tela`() {
-        val viewModel = newViewModel()
-        setContent(viewModel)
-
-        // Um Uri sem provedor faz o ContentResolver falhar; o ViewModel
-        // traduz a falha em um erro classificável e a tela o exibe. A
-        // operação roda em Dispatchers.IO, então a asserção espera o
-        // nó aparecer em vez de exigir um estado síncrono.
-        viewModel.restore(Uri.parse("content://inexistente/backup.bnbak"), "senha-segura")
-        composeRule.waitUntil(timeoutMillis = 15_000) {
-            composeRule.onAllNodesWithTag(BackupTestTags.MESSAGE).fetchSemanticsNodes().isNotEmpty()
-        }
+        // Estado forjado: o que este teste cobre é a superfície de erro
+        // (o cartão de mensagem), não o caminho da exceção — este último
+        // depende do ContentResolver do ambiente.
+        setBackupContent(BackupUiState(errorType = BackupErrorType.Integrity))
 
         composeRule.onNodeWithTag(BackupTestTags.MESSAGE).assertIsDisplayed()
+    }
+
+    @Test
+    fun `restauracao bem sucedida consome o evento e avisa o gancho uma vez`() {
+        val viewModel = newViewModel()
+        var completions = 0
+        composeRule.setContent {
+            BrainOutTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    BackupSection(onRestoreCompleted = { completions++ }, viewModel = viewModel)
+                }
+            }
+        }
+
+        // No Robolectric o ContentResolver abre o Uri e o repositório
+        // fake conclui: o sucesso dispara o gancho e o evento é consumido
+        // (sem o dismiss, a aba re-disparava o gancho a cada recomposição).
+        viewModel.restore(Uri.parse("content://inexistente/backup.bnbak"), "senha-segura")
+        // A consulta de semântica dentro do waitUntil força o pump do
+        // looper principal — sem ela a corrotina (Main.immediate +
+        // Dispatchers.IO) nunca retoma no Robolectric.
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.onAllNodesWithTag(BackupTestTags.EXPORT_ROW).fetchSemanticsNodes().isNotEmpty() &&
+                completions > 0
+        }
+        composeRule.waitForIdle()
+
+        assertThat(completions).isEqualTo(1)
+        assertThat(viewModel.state.value.successType).isNull()
     }
 
     @Test

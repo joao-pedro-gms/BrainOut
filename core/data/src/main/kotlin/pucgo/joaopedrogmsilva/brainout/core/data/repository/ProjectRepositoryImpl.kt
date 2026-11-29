@@ -76,7 +76,9 @@ class ProjectRepositoryImpl
             return persistProject(project, tagIds) {
                 val persisted = projectDao.findById(project.id) ?: throw ProjectNotFoundException(project.id)
                 access.requireOwner(persisted.ownerId)
-                projectDao.update(ProjectEntity.fromDomain(project))
+                // `is_completed` é controlado pela cascata RN03, não
+                // pelo formulário de edição (que só envia nome/descrição).
+                projectDao.update(ProjectEntity.fromDomain(project.copy(isCompleted = persisted.isCompleted)))
             }
         }
 

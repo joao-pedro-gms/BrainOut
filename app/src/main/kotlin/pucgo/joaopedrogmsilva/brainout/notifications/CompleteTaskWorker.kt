@@ -8,12 +8,20 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import pucgo.joaopedrogmsilva.brainout.core.domain.error.DomainException
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.ChangeTaskStatusUseCase
-import java.io.IOException
 
 private const val TAG = "BrainOut:CompleteTaskWorker"
+
+/**
+ * Quantas execuções antes de desistir de uma falha transitória.
+ *
+ * `runAttemptCount` começa em 0: a tentativa terminal é a de índice
+ * 2 (terceira execução).
+ */
+private const val MAX_ATTEMPTS = 3
 
 /**
  * Worker que conclui a tarefa quando o usuário toca em **"Concluir"**
@@ -58,11 +66,21 @@ class CompleteTaskWorker
                     "Domínio rejeitou alteração de status da tarefa $taskId: ${e.message}. Finalizando idempotente.",
                 )
                 Result.success()
-            } catch (e: IOException) {
-                // Falha transitória (Room indisponível, etc.) — backoff
-                // exponencial do WorkManager.
-                Log.e(TAG, "Falha de I/O ao concluir tarefa $taskId: ${e.message}. Solicitando retry.")
-                Result.retry()
+            } catch (e: CancellationException) {
+                // O WorkManager trata o cancelamento separadamente.
+                throw e
+            } catch (e: Exception) {
+                // Room lança SQLException (não IOException) em falha de
+                // banco; qualquer outra exceção fora do domínio também é
+                // tratada como transitória. Sem o teto de tentativas, um
+                // erro permanente reprocessaria para sempre.
+                if (runAttemptCount >= MAX_ATTEMPTS - 1) {
+                    Log.e(TAG, "Falha ao concluir tarefa $taskId após $MAX_ATTEMPTS tentativas; desistindo", e)
+                    Result.failure()
+                } else {
+                    Log.e(TAG, "Falha transitória ao concluir tarefa $taskId: ${e.message}. Solicitando retry.")
+                    Result.retry()
+                }
             }
         }
     }

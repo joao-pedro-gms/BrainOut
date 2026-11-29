@@ -58,9 +58,12 @@ class TagRepositoryImpl
                 }
             } catch (e: SQLiteConstraintException) {
                 // O índice UNIQUE `(owner_id, name)` é a fonte da verdade
-                // para "essa tag já existe". Traduzir aqui permite que a
-                // tela diga "já existe uma tag com esse nome" em vez da
-                // mensagem genérica de falha (DEF-61).
+                // para "essa tag já existe". Só essa violação vira erro
+                // de domínio; qualquer outra restrição sobe crua
+                // (DEF-61, mesmo critério de `UserRepositoryImpl`).
+                if (e.message?.contains("UNIQUE constraint failed: tags.owner_id, tags.name") != true) {
+                    throw e
+                }
                 logDebug(TAG, "Nome de tag duplicado para o owner ${tag.ownerId}: ${tag.name}")
                 throw DuplicateTagNameException(tag.name)
             }

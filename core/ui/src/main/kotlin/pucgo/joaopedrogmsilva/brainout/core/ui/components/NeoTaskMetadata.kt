@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -36,6 +37,7 @@ import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskPriority
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
 import pucgo.joaopedrogmsilva.brainout.core.ui.R
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoMotion
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
@@ -97,18 +99,22 @@ fun NeoStatusChip(
     inProgress: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
+    // A semântica da rampa: concluída = sucesso (verde), em andamento
+    // = informação (azul), a fazer = superfície alternativa. Antes a
+    // concluída usava o amarelo da ação e a em andamento o verde —
+    // as duas cores trocadas.
+    val colors = LocalNeoColors.current
     val container =
         when {
-            completed -> colors.primaryContainer
-            inProgress -> colors.tertiaryContainer
-            else -> colors.surfaceVariant
+            completed -> colors.successContainer
+            inProgress -> colors.infoContainer
+            else -> colors.surfaceAlt
         }
     val foreground =
         when {
-            completed -> colors.onPrimaryContainer
-            inProgress -> colors.onTertiaryContainer
-            else -> colors.onSurfaceVariant
+            completed -> colors.successText
+            inProgress -> colors.infoText
+            else -> colors.textPrimary
         }
     NeoInfoChip(
         label,
@@ -178,7 +184,11 @@ fun NeoPriorityLegend(modifier: Modifier = Modifier) {
     Column(modifier) {
         TextButton(
             onClick = { expanded = !expanded },
-            modifier = Modifier.semantics { stateDescription = expandedLabel },
+            modifier =
+                Modifier
+                    // E4.4: 48dp mínimo WCAG 2.5.5 (o M3 marca 40dp).
+                    .heightIn(min = NeoSizes.touchMin)
+                    .semantics { stateDescription = expandedLabel },
         ) {
             Text(stringResource(R.string.neo_priority_legend))
         }

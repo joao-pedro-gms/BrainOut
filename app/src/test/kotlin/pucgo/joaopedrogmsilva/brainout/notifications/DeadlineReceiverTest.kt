@@ -136,6 +136,28 @@ class DeadlineReceiverTest {
     }
 
     @Test
+    fun `dois toques em Concluir nao duplicam a conclusao`() {
+        DeadlineReceiver().onReceive(context, intent(DeadlineReceiver.ACTION_COMPLETE_TASK))
+        awaitUntil("worker de conclusão enfileirado") { completionWorks().isNotEmpty() }
+
+        DeadlineReceiver().onReceive(context, intent(DeadlineReceiver.ACTION_COMPLETE_TASK))
+        awaitUntil("uma única conclusão ativa") {
+            activeCompletionWork("t1").size == 1
+        }
+
+        // Janela para uma duplicata tardia aparecer antes da asserção.
+        Thread.sleep(SILENCE_MS)
+        assertThat(activeCompletionWork("t1")).hasSize(1)
+    }
+
+    private fun activeCompletionWork(taskId: String): List<WorkInfo> =
+        WorkManager
+            .getInstance(context)
+            .getWorkInfosForUniqueWork(DeadlineReceiver.completeWorkName(taskId))
+            .get()
+            .filter { it.state != WorkInfo.State.CANCELLED }
+
+    @Test
     fun `acao Concluir cancela o lembrete pendente da tarefa`() {
         WorkManagerDeadlineScheduler(context).schedule("t1", Instant.now().plusSeconds(REMINDER_DELAY_SECONDS))
         assertThat(reminderState("t1")).isEqualTo(WorkInfo.State.ENQUEUED)

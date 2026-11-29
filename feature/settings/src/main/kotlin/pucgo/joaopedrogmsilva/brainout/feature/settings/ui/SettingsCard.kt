@@ -11,8 +11,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
+
+/** Elevação tonal do cartão de Configurações — divergência da sombra rígida do `NeoCard` registrada em DEF-76. */
+private val CARD_TONAL_ELEVATION: Dp = 1.dp
 
 /**
  * O cartão que agrupa as linhas de configuração.
@@ -35,7 +39,7 @@ internal fun SettingsCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        tonalElevation = CARD_TONAL_ELEVATION,
         shape = RoundedCornerShape(NeoRadii.card),
     ) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)

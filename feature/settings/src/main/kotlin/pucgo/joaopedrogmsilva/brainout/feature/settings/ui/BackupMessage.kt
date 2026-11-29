@@ -4,6 +4,7 @@ package pucgo.joaopedrogmsilva.brainout.feature.settings.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -15,8 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.BackupSummary
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.feature.settings.R
 import pucgo.joaopedrogmsilva.brainout.feature.settings.viewmodel.BackupErrorType
@@ -50,9 +55,17 @@ internal fun BackupMessage(
         modifier =
             Modifier
                 .fillMaxWidth()
+                .semantics { liveRegion = LiveRegionMode.Polite }
                 .testTag(BackupTestTags.MESSAGE),
-        color = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer,
-        shape = RoundedCornerShape(NeoRadii.card),
+        // Erro segue a receita do NeoErrorBanner: raio de modal e
+        // errorContainer a 60% — a mesma superfície de erro do app.
+        color =
+            if (isError) {
+                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            },
+        shape = RoundedCornerShape(NeoRadii.modal),
     ) {
         Column(
             modifier = Modifier.padding(NeoSpacing.sm),
@@ -81,7 +94,11 @@ internal fun BackupMessage(
             }
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.testTag(BackupTestTags.MESSAGE_DISMISS),
+                modifier =
+                    Modifier
+                        // Alvo mínimo de toque (WCAG 2.5.5), como nos demais TextButton do app.
+                        .heightIn(min = NeoSizes.touchMin)
+                        .testTag(BackupTestTags.MESSAGE_DISMISS),
             ) {
                 Text(text = stringResource(id = R.string.settings_backup_cta_dismiss))
             }

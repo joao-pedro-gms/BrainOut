@@ -94,8 +94,12 @@ class DashboardViewModel
         /** Estado de leitura compartilhado com a lista de Tarefas (retry + erro). */
         private val loadState = TasksLoadState()
 
-        /** Mensagem de erro pendente para a UI (E2.8). */
-        val errorMessage: StateFlow<TasksErrorType?> = loadState.errorMessage
+        /**
+         * Mensagem de erro pendente (E2.8). A UI lê o erro de
+         * [DashboardUiState.errorMessage]; este fluxo duplicado existe só
+         * para os testes do módulo — por isso `internal`.
+         */
+        internal val errorMessage: StateFlow<TasksErrorType?> = loadState.errorMessage
 
         val uiState: StateFlow<DashboardUiState> =
             combine(

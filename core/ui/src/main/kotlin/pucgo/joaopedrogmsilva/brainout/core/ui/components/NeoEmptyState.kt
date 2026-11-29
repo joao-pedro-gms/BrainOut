@@ -5,7 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,14 +52,14 @@ fun NeoEmptyState(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(NeoRadii.modal),
+        shape = RoundedCornerShape(NeoRadii.card),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(NeoBorders.default, MaterialTheme.colorScheme.outline),
     ) {
         Column(
             modifier =
                 Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .padding(NeoSpacing.lg),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,

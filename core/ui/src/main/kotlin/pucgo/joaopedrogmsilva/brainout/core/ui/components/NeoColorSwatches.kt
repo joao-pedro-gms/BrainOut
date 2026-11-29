@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,7 +44,7 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
-import android.graphics.Color as AndroidColor
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.parseNeoHexColor
 
 /**
  * As doze cores de tag curadas, em formato `#RRGGBB`.
@@ -97,19 +98,20 @@ fun NeoColorSwatches(
     modifier: Modifier = Modifier,
 ) {
     val fallbackHex = NEO_TAG_COLORS.first()
+    // A primeira cor curada é sempre um hex válido; o cinza é só a rede
+    // final caso nem ela parseie.
+    val fallbackColor = remember(fallbackHex) { parseNeoHexColor(fallbackHex, Color.Gray) }
     val selectedLabel = stringResource(R.string.neo_color_swatch_selected)
     val ringColor = LocalNeoColors.current.focus
     FlowRow(
-        modifier = modifier,
+        // Grupo de rádio: o TalkBack anuncia "1 de 12" em vez de 12
+        // botões soltos.
+        modifier = modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(NeoSpacing.xs),
         verticalArrangement = Arrangement.spacedBy(NeoSpacing.xs),
     ) {
         NEO_TAG_COLORS.forEach { hex ->
-            val fill =
-                remember(hex) {
-                    runCatching { Color(AndroidColor.parseColor(hex)) }
-                        .getOrElse { Color(AndroidColor.parseColor(fallbackHex)) }
-                }
+            val fill = remember(hex) { parseNeoHexColor(hex, fallback = fallbackColor) }
             val name = stringResource(neoTagColorNameRes(hex))
             val isSelected = hex.equals(selected, ignoreCase = true)
             val shape = RoundedCornerShape(NeoRadii.button)

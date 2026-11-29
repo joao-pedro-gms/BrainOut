@@ -56,7 +56,7 @@ class AuthViewModel
         // --- Field updates --------------------------------------------------
 
         fun onUsernameChange(value: String) {
-            _state.update { it.copy(username = value, usernameError = null, errorMessage = null) }
+            _state.update { it.copy(username = value, usernameError = null, submissionError = null) }
         }
 
         fun onPasswordChange(value: String) {
@@ -64,7 +64,7 @@ class AuthViewModel
                 it.copy(
                     password = value,
                     passwordError = null,
-                    errorMessage = null,
+                    submissionError = null,
                 )
             }
         }
@@ -74,7 +74,7 @@ class AuthViewModel
                 it.copy(
                     passwordConfirmation = value,
                     passwordConfirmationError = null,
-                    errorMessage = null,
+                    submissionError = null,
                 )
             }
         }
@@ -93,7 +93,7 @@ class AuthViewModel
             val errors = validateLoginFields(current)
             if (errors.hasError) {
                 Log.w(TAG, "Validação de login falhou: ${errors.failedFields}")
-                // `errorMessage` (banner) — o erro já aparece no campo.
+                // `submissionError` (banner) — o erro já aparece no campo.
                 // O banner fica reservado para erros de domínio não-campo.
                 _state.update {
                     it.copy(
@@ -104,7 +104,7 @@ class AuthViewModel
                 }
                 return
             }
-            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            _state.update { it.copy(isLoading = true, submissionError = null) }
             launchSubmission(
                 operation = "submitLogin",
                 fieldError = { error ->
@@ -134,10 +134,12 @@ class AuthViewModel
         fun submitRegister() {
             val current = _state.value
             if (current.isLoading) return
+            Log.d(TAG, "Submetendo cadastro local")
             val errors = validateRegisterFields(current)
             if (errors.hasError) {
                 Log.w(TAG, "Validação de cadastro falhou: ${errors.failedFields}")
-                // para o campo; o banner fica para erros de domínio não-campo.
+                // O erro de validação já aparece no campo; o banner fica
+                // reservado para erros de domínio não-campo.
                 _state.update {
                     it.copy(
                         usernameError = errors.username,
@@ -153,7 +155,7 @@ class AuthViewModel
             // mesmo antes do `viewModelScope.launch` rodar (importante em
             // testes com `StandardTestDispatcher`, onde o dispatch é
             // preguiçoso).
-            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            _state.update { it.copy(isLoading = true, submissionError = null) }
             launchSubmission(
                 operation = "submitRegister",
                 fieldError = { error ->
@@ -212,7 +214,7 @@ class AuthViewModel
                     if (mapped == null) {
                         Log.w(TAG, "Exceção de domínio em $operation: ${error.message}")
                         _state.update {
-                            it.copy(isLoading = false, errorMessage = AuthErrorType.DomainRejected)
+                            it.copy(isLoading = false, submissionError = AuthErrorType.DomainRejected)
                         }
                     } else {
                         _state.update { it.withFieldError(mapped) }
@@ -223,7 +225,7 @@ class AuthViewModel
                     // logamos a stack trace para diagnóstico.
                     Log.e(TAG, "Falha inesperada em $operation", error)
                     _state.update {
-                        it.copy(isLoading = false, errorMessage = AuthErrorType.Unexpected)
+                        it.copy(isLoading = false, submissionError = AuthErrorType.Unexpected)
                     }
                 }
             }

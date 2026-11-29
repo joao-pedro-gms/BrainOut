@@ -9,14 +9,15 @@ import pucgo.joaopedrogmsilva.brainout.core.domain.model.ThemeMode
  * E4.5). Implementação DataStore em `:core:data`
  * (`ThemePreferencesRepositoryImpl`).
  *
- * Escopo deliberado — infraestrutura mínima, sem antecipar NB-27:
+ * A tela de escolha vive em Configurações (linha "Tema"); este
+ * contrato é só a persistência:
  *
  * - **Uma única chave, por dispositivo.** O tema não depende do
  *   usuário ativo: sobrevive a logout/login, como qualquer
  *   preferência de interface (ao contrário de
  *   [ListingPreferencesRepository], que é por conta).
- * - **Somente leitura/escrita do modo.** Não expõe telas, rótulos ou
- *   confirmação de modo efetivo — isso é NB-27.
+ * - **Somente leitura/escrita do modo.** Rótulos e confirmação de
+ *   modo efetivo ficam na UI (`:feature:settings`).
  * - **Reativo.** [observe] emite o valor atual e cada mudança, para a
  *   raiz do app trocar o tema sem reiniciar («mudança instantânea» é
  *   capacidade nova, marcada como trabalho no plano §14).

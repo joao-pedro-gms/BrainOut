@@ -13,10 +13,15 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
 import pucgo.joaopedrogmsilva.brainout.feature.projects.ui.ProjectDialog
 
+/**
+ * @param isSubmitting a exclusão está em andamento: o diálogo fica
+ *  aberto (uma falha precisa ser vista aqui) e o confirmar desabilita.
+ */
 @Composable
 internal fun DeleteProjectDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    isSubmitting: Boolean = false,
 ) {
     ProjectDialog(
         titleRes = R.string.project_detail_delete_confirm_title,
@@ -29,8 +34,10 @@ internal fun DeleteProjectDialog(
             // diferente no diálogo — antes era só a tinta do texto.
             NeoActionButton(
                 text = stringResource(id = R.string.project_detail_delete_project),
-                onClick = onConfirm,
+                onClick = { if (!isSubmitting) onConfirm() },
                 variant = NeoActionVariant.Danger,
+                enabled = !isSubmitting,
+                isLoading = isSubmitting,
             )
         },
     )

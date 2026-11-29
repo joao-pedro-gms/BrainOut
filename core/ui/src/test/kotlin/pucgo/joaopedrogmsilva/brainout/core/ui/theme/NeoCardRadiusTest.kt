@@ -22,9 +22,10 @@ import java.io.File
  * `NeoRadii.modal`) em duas, e o token de 8 dp sem uso em lugar nenhum.
  *
  * Este teste fecha essa porta: nenhuma superfície das features define o
- * próprio formato com um raio que não seja [NeoRadii.card]. Sem ele,
- * voltar a 12 dp é uma digitação — e o olho não pega, porque 12 dp contra
- * 8 dp é meia dúzia de milímetros de borda.
+ * próprio formato com um raio que não seja um token da identidade — o
+ * [NeoRadii.card] (8 dp) das superfícies é o caso comum, e o
+ * [NeoRadii.modal] (16 dp) é legítimo em diálogos e mensagens. O que
+ * fica proibido é o literal (12 dp, 28 dp do padrão do Material).
  *
  * A regra olha só a posição `shape =` — o formato de uma superfície. Os
  * `clip(RoundedCornerShape(...))` de linha não são formato de superfície,
@@ -33,14 +34,14 @@ import java.io.File
  */
 class NeoCardRadiusTest {
     @Test
-    fun `nenhuma superficie das features define um raio fora do token do card`() {
+    fun `nenhuma superficie das features define um raio literal fora dos tokens`() {
         val offenders = mutableListOf<String>()
 
         featureSources().forEach { file ->
             val text = file.readText()
             CARD_SHAPE.findAll(text).forEach { match ->
                 val radius = match.groupValues[1].trim()
-                if (radius != "NeoRadii.card") {
+                if (radius != "NeoRadii.card" && radius != "NeoRadii.modal") {
                     val path = file.relativeTo(repoRoot()).path.replace('\\', '/')
                     offenders += "$path: shape = RoundedCornerShape($radius)"
                 }

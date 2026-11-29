@@ -29,6 +29,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
+import pucgo.joaopedrogmsilva.brainout.core.domain.repository.ProjectRepository
 import pucgo.joaopedrogmsilva.brainout.core.domain.repository.TaskRepository
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.ChangeTaskStatusUseCase
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.CheckDeadlineUseCase
@@ -89,6 +90,10 @@ class ProjectDetailScreenTest {
         ProjectDetailViewModel(
             savedStateHandle = SavedStateHandle(mapOf(ProjectDetailViewModel.PROJECT_ID_ARG to projectId)),
             taskRepository = taskRepository,
+            projectRepository =
+                mockk<ProjectRepository> {
+                    coEvery { findById(any()) } returns null
+                },
             createTask = mockk<CreateTaskUseCase>(relaxed = true),
             updateTask = mockk<UpdateTaskUseCase>(relaxed = true),
             changeStatus = changeStatus,

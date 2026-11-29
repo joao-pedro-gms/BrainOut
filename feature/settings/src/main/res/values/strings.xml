@@ -15,10 +15,17 @@
     <!-- DEF-44 — resposta do toque nas linhas que ainda não têm destino. -->
     <string name="settings_option_coming_soon">Em breve</string>
 
+    <!-- Tema (NB-27) -->
+    <string name="settings_theme_option_system">Sistema</string>
+    <string name="settings_theme_option_light">Claro</string>
+    <string name="settings_theme_option_dark">Escuro</string>
+    <string name="settings_theme_dialog_close">Fechar</string>
+
     <!-- Backup local (issue #214 — LOCAL-03) -->
     <string name="settings_section_backup">Backup</string>
     <string name="settings_option_export_backup">Exportar backup</string>
     <string name="settings_option_restore_backup">Restaurar backup</string>
+    <string name="settings_backup_in_progress">Processando o backup…</string>
     <string name="settings_backup_description">Copia os dados da conta conectada deste aparelho para um arquivo cifrado. O arquivo é protegido por senha e não é enviado para nenhum servidor.</string>
     <string name="settings_backup_export_dialog_title">Proteger o backup</string>
     <string name="settings_backup_export_dialog_message">Este backup contém somente os dados da conta conectada. A restauração substitui os projetos, as tarefas e as etiquetas dessa conta, preservando as credenciais e as outras contas.</string>
@@ -40,10 +47,10 @@
     <string name="settings_backup_error_restore_failed">Não foi possível restaurar o backup. Nada foi alterado.</string>
     <string name="settings_backup_error_export_failed">Não foi possível exportar o backup.</string>
     <string name="settings_backup_error_unexpected">Não foi possível concluir a operação. Tente novamente.</string>
-    <string name="settings_backup_error_short_pwd">A senha deve ter pelo menos 8 caracteres.</string>
+    <string name="settings_backup_error_short_pwd">A senha deve ter pelo menos %1$d caracteres.</string>
     <string name="settings_backup_error_pwd_mismatch">As senhas não coincidem.</string>
     <string name="settings_backup_success_exported">Backup exportado com sucesso.</string>
-    <string name="settings_backup_success_restored">Backup restaurado. Entre com a sua senha para continuar.</string>
+    <string name="settings_backup_success_restored">Backup restaurado. Seus dados foram atualizados.</string>
     <string name="settings_backup_summary">%1$s e %2$s.</string>
     <plurals name="settings_backup_projects">
         <item quantity="one">%d projeto</item>

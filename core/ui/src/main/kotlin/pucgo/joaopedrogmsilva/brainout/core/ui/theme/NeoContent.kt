@@ -21,6 +21,8 @@ fun NeoWindowProvider(content: @Composable () -> Unit) {
 }
 
 fun Modifier.neoContentWidth(form: Boolean = false): Modifier =
+    // `wrapContentWidth` centraliza a coluna na janela larga (o
+    // `fillMaxWidth` seguinte só preenche a faixa limitada).
     wrapContentWidth().widthIn(max = if (form) NeoLayout.formMaxWidth else NeoLayout.contentMaxWidth).fillMaxWidth()
 
 /**

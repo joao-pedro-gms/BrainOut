@@ -5,6 +5,7 @@ package pucgo.joaopedrogmsilva.brainout.feature.projects.ui
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -13,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
 
@@ -45,6 +47,9 @@ internal fun ProjectDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        // A identidade reserva o raio de 16 dp para modais; o padrão
+        // do M3 é 28 dp.
+        shape = RoundedCornerShape(NeoRadii.modal),
         title = { Text(text = stringResource(id = titleRes)) },
         text = text,
         confirmButton = confirmButton,

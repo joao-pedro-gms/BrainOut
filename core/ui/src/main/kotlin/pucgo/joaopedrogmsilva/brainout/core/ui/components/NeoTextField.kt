@@ -1,13 +1,19 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
 package pucgo.joaopedrogmsilva.brainout.core.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.VisualTransformation
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 
 /**
  * Campo de texto da identidade Neo.
@@ -36,6 +42,7 @@ import androidx.compose.ui.text.input.VisualTransformation
  * @param keyboardOptions opções do teclado.
  * @param keyboardActions ações do teclado (IME).
  * @param trailingIcon ícone à direita do campo.
+ * @param leadingIcon ícone à esquerda do campo (ex.: lupa da busca).
  */
 @Composable
 fun NeoTextField(
@@ -51,11 +58,21 @@ fun NeoTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingIcon: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val neoColors = LocalNeoColors.current
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier,
+        modifier = modifier.heightIn(min = NeoSizes.fieldMinHeight),
+        shape = RoundedCornerShape(NeoRadii.field),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = neoColors.focus,
+                unfocusedBorderColor = neoColors.borderDefault,
+                errorBorderColor = neoColors.error,
+                cursorColor = neoColors.focus,
+            ),
         label = { Text(text = label) },
         placeholder = placeholder?.let { text -> { Text(text = text) } },
         singleLine = singleLine,
@@ -65,5 +82,6 @@ fun NeoTextField(
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
         trailingIcon = trailingIcon,
+        leadingIcon = leadingIcon,
     )
 }

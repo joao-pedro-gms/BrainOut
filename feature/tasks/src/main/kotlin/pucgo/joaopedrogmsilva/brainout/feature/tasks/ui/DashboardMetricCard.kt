@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 
+/** Altura mínima padrão do cartão de métrica (contagem). */
+private val METRIC_CARD_MIN_HEIGHT: Dp = 72.dp
+
 /**
  * Cartão de uma métrica do painel: um valor em destaque e um rótulo.
  *
@@ -50,7 +53,7 @@ internal fun MetricCard(
     contentColor: Color,
     testTag: String,
     modifier: Modifier = Modifier,
-    minHeight: Dp = 72.dp,
+    minHeight: Dp = METRIC_CARD_MIN_HEIGHT,
     valueStyle: TextStyle = MaterialTheme.typography.headlineMedium,
 ) {
     Surface(
