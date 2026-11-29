@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,26 +42,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import pucgo.joaopedrogmsilva.brainout.core.domain.model.Tag
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NEO_TAG_COLORS
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoActionButton
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoColorSwatches
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoTextField
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.parseNeoHexColor
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
 import pucgo.joaopedrogmsilva.brainout.feature.projects.ui.ProjectDialog
 
-/** Limite de caracteres do nome de uma nova tag, alinhado ao da conta. */
-private const val TAG_NAME_MAX_LENGTH = 30
+/** Diâmetro do ponto de cor no chip de tag — nenhum token cobre 12 dp. */
+private val TAG_COLOR_DOT_SIZE = 12.dp
+
+/**
+ * Fallback do ponto de cor quando o hex não parseia: a primeira cor
+ * curada (a mesma escolha do `NeoColorSwatches`).
+ */
+private val TAG_COLOR_DOT_FALLBACK: Color = parseNeoHexColor(NEO_TAG_COLORS.first(), Color.Gray)
 
 /**
  * Diálogo de gerenciamento de tags aberto pelo botão "Adicionar tag".
@@ -84,6 +94,8 @@ internal fun TagManageDialog(
     onDismiss: () -> Unit,
     onCreate: (name: String, color: String) -> Unit,
     testTagPrefix: String,
+    errorMessage: String? = null,
+    isSubmitting: Boolean = false,
 ) {
     var newName by rememberSaveable { mutableStateOf("") }
     var newColor by rememberSaveable { mutableStateOf(NEO_TAG_COLORS.first()) }
@@ -120,8 +132,9 @@ internal fun TagManageDialog(
                     name = newName,
                     nameRequired = nameRequired,
                     color = newColor,
+                    errorMessage = errorMessage,
                     onNameChange = {
-                        newName = it.take(TAG_NAME_MAX_LENGTH)
+                        newName = it.take(Tag.MAX_NAME_LENGTH)
                         if (nameRequired) nameRequired = false
                     },
                     onColorChange = { newColor = it },
@@ -133,6 +146,7 @@ internal fun TagManageDialog(
             NeoActionButton(
                 text = stringResource(id = R.string.home_create_project_confirm),
                 onClick = {
+                    if (isSubmitting) return@NeoActionButton
                     val trimmedName = newName.trim()
                     if (trimmedName.isEmpty()) {
                         nameRequired = true
@@ -140,6 +154,8 @@ internal fun TagManageDialog(
                     }
                     onCreate(trimmedName, newColor)
                 },
+                enabled = !isSubmitting,
+                isLoading = isSubmitting,
                 modifier = Modifier.testTag("${testTagPrefix}_tag_manage_confirm"),
             )
         },
@@ -155,27 +171,22 @@ private fun NewTagSection(
     onNameChange: (String) -> Unit,
     onColorChange: (String) -> Unit,
     testTagPrefix: String,
+    errorMessage: String? = null,
 ) {
     Text(
         text = stringResource(id = R.string.home_create_project_add_tag_title),
         style = MaterialTheme.typography.labelMedium,
     )
-    OutlinedTextField(
+    NeoTextField(
         value = name,
         onValueChange = onNameChange,
-        label = {
-            Text(text = stringResource(id = R.string.home_create_project_add_tag_name_label))
-        },
-        singleLine = true,
-        isError = nameRequired,
-        supportingText = {
-            if (nameRequired) {
-                Text(
-                    text = stringResource(id = R.string.home_tag_manage_name_required),
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-        },
+        label = stringResource(id = R.string.home_create_project_add_tag_name_label),
+        isError = nameRequired || errorMessage != null,
+        supportingText =
+            when {
+                nameRequired -> stringResource(id = R.string.home_tag_manage_name_required)
+                else -> errorMessage
+            },
         modifier = Modifier.testTag("${testTagPrefix}_tag_manage_name"),
     )
     Text(
@@ -210,12 +221,15 @@ private fun TagManageChipsFlow(
 }
 
 /**
- * Chip de tag existente: ponto com a cor da tag (o mesmo parse de
- * [parseHexColor] do card de projeto) + nome, 48 dp de alvo e anel de
+ * Chip de tag existente: ponto com a cor da tag (parse do
+ * `parseNeoHexColor` do `:core:ui`) + nome, 48 dp de alvo e anel de
  * foco quando selecionado, com `stateDescription` para o TalkBack.
+ *
+ * `internal` porque o formulário de criar/editar projeto usa o mesmo
+ * chip na lista de tags selecionáveis.
  */
 @Composable
-private fun TagManageChip(
+internal fun TagManageChip(
     chip: TagChip,
     selected: Boolean,
     selectedLabel: String,
@@ -223,7 +237,7 @@ private fun TagManageChip(
     modifier: Modifier = Modifier,
 ) {
     val neoColors = LocalNeoColors.current
-    val dotColor = remember(chip.color) { parseHexColor(chip.color) }
+    val dotColor = remember(chip.color) { parseNeoHexColor(chip.color, TAG_COLOR_DOT_FALLBACK) }
     Row(
         modifier =
             modifier
@@ -251,7 +265,7 @@ private fun TagManageChip(
         Box(
             modifier =
                 Modifier
-                    .size(NeoSpacing.sm)
+                    .size(TAG_COLOR_DOT_SIZE)
                     .clip(CircleShape)
                     .background(dotColor),
         )

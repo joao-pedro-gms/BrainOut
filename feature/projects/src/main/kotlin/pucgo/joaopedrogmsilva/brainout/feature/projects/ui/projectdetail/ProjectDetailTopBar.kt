@@ -25,14 +25,17 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.R as UiR
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ProjectDetailTopBar(
+    projectName: String?,
     onBackClicked: () -> Unit,
     onDeleteClicked: () -> Unit,
 ) {
     TopAppBar(
         title = {
             Text(
-                text = stringResource(id = R.string.project_detail_title),
-                style = MaterialTheme.typography.titleLarge,
+                // O nome do projeto é o título; enquanto ele não carrega
+                // (ou falha), cai no rótulo genérico da tela.
+                text = projectName ?: stringResource(id = R.string.project_detail_title),
+                style = MaterialTheme.typography.titleMedium,
             )
         },
         navigationIcon = {
@@ -65,6 +68,7 @@ internal fun ProjectDetailTopBar(
 private fun ProjectDetailTopBarPreview() {
     BrainOutTheme {
         ProjectDetailTopBar(
+            projectName = "Projeto integrador",
             onBackClicked = {},
             onDeleteClicked = {},
         )

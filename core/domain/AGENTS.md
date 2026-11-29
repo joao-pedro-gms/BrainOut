@@ -27,7 +27,7 @@ src/main/kotlin/.../core/domain/
 ├── notification/            # porta DeadlineNotificationScheduler (REMINDER_LEAD = 1h)
 ├── permission/              # requirePermission: o único ponto que consulta a matriz de papéis
 ├── repository/              # portas: User/Project/Task/Tag/Holiday/ListingPreferences + PasswordHasher + ActiveUserPort + DashboardStats
-└── usecase/                 # 14 use cases + UseCaseConstants (MAX_ACTIVE_TASKS_PER_PROJECT) + PasswordPolicy (a regra de senha)
+└── usecase/                 # 15 use cases + UseCaseConstants (MAX_ACTIVE_TASKS_PER_PROJECT) + PasswordPolicy (a regra de senha)
 
 src/test/kotlin/.../core/domain/   # espelha main
 ├── CoreDomainSmokeTest.kt   # importa o marcador só pra validar o wiring
@@ -35,7 +35,7 @@ src/test/kotlin/.../core/domain/   # espelha main
 ├── model/                   # Project, Task, Tag (+TagInvariant), TaskPriority (+TaskPriorityRules), User, PermissionMatrix
 ├── notification/            # DeadlineNotificationSchedulerContractTest
 ├── repository/              # SortOrderStorageKeyTest (contrato de persistência da chave de ordenação)
-└── usecase/                 # 16 specs (14 use cases + ProjectCompletionTest + PasswordPolicyTest)
+└── usecase/                 # 17 specs (15 use cases + PasswordPolicyTest + ProjectCompletionTest)
 ```
 
 ## WHERE TO LOOK
@@ -103,6 +103,6 @@ para mensagem localizada.
 
 - Piso **Kover 60% linhas** (E4.7) verificado por `./gradlew :core:domain:koverVerify` (ver root para comando completo).
 - Wire‑up de CI: `gradle.projectsEvaluated` no root amarra `test*UnitTest` a `:core:domain:test`, então `./gradlew testDebugUnitTest` cobre este módulo.
-- Módulo tem **14 use cases**; **todos têm spec dedicada** em `src/test/.../usecase/` (`AuthenticateUser`, `ChangeTaskStatus`, `CheckDeadline`, `CreateProject`, `CreateTag`, `CreateTask`, `CreateUser`, `DeleteProject`, `DeleteTag`, `DeleteTask`, `ExportBackup`, `RestoreBackup`, `UpdateProject`, `UpdateTask`) — mais `ProjectCompletionTest.kt`, que cobre a transição de projeto concluído, e `PasswordPolicyTest.kt`, que garante que os quatro casos de uso que exigem senha aplicam a **mesma** regra. Demais pastas (`error`, `model`, `notification`, `repository`) estão bem cobertas.
+- Módulo tem **15 use cases**; **todos têm spec dedicada** em `src/test/.../usecase/` (`AuthenticateUser`, `ChangeTaskStatus`, `CheckDeadline`, `CreateProject`, `CreateTag`, `CreateTask`, `CreateUser`, `DeleteProject`, `DeleteTag`, `DeleteTask`, `ExportBackup`, `InspectBackup`, `RestoreBackup`, `UpdateProject`, `UpdateTask`) — mais `PasswordPolicyTest.kt`, que garante que os quatro casos de uso que exigem senha aplicam a **mesma** regra, e `ProjectCompletionTest.kt`, que cobre a cascata de conclusão de projeto. A cascata de RN03 na mudança de status é verificada no `:core:data` (`TaskRepositoryImplTest` e `TaskSaveAuditTest`), onde a transação real mora. Demais pastas (`error`, `model`, `notification`, `repository`) estão bem cobertas.
 - **Único use case sem caller de produção:** `DeleteTagUseCase` — a exclusão de tag entra com a biblioteca de tags do redesign (NB-19, "criar/renomear/recolorir/excluir/associação"). Não é código morto: é API com chamador planejado, e por isso tem spec desde já.
 - **`UpdateProjectUseCase` tem caller, mas a cadeia morre no ViewModel.** O `HomeViewModel.updateProject` é público e não é chamado por nenhuma tela — o diálogo "Editar projeto" não existe (DEF-77). O caso de uso está certo e tem spec; o que falta é a UI. Não conclua, por leitura deste guia, que o fluxo de edição está no ar.

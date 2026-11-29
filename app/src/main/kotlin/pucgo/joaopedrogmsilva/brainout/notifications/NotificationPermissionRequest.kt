@@ -2,6 +2,7 @@
 package pucgo.joaopedrogmsilva.brainout.notifications
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
@@ -15,6 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import pucgo.joaopedrogmsilva.brainout.R
 
@@ -53,9 +56,6 @@ internal fun NotificationPermissionRequest(permissionStore: NotificationPermissi
                         Toast.LENGTH_LONG,
                     ).show()
             }
-            (context as? ComponentActivity)?.lifecycleScope?.launch {
-                permissionStore.markAsked()
-            }
         }
 
     LaunchedEffect(Unit) {
@@ -65,12 +65,39 @@ internal fun NotificationPermissionRequest(permissionStore: NotificationPermissi
                 Manifest.permission.POST_NOTIFICATIONS,
             ) == PackageManager.PERMISSION_GRANTED
         if (shouldRequestNotificationPermission(permissionStore, alreadyGranted)) {
+            // Persiste "já pedido" ANTES de abrir o diálogo do sistema:
+            // se a Activity for destruída (rotação) durante o pedido, a
+            // flag sobrevive e o app não insiste na próxima entrada.
+            persistAsked(context, permissionStore)
             Log.d(TAG, "Solicitando permissão POST_NOTIFICATIONS...")
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else if (alreadyGranted) {
             Log.d(TAG, "Permissão POST_NOTIFICATIONS já concedida previamente")
         } else {
             Log.d(TAG, "Permissão POST_NOTIFICATIONS negada anteriormente; não solicitando novamente")
+        }
+    }
+}
+
+/**
+ * Grava a flag "já pedido" num escopo que não morre com a composition.
+ *
+ * A Activity é o escopo preferido (sobrevive à recomposição); fora de
+ * uma Activity (preview, teste) cai no escopo de aplicação.
+ */
+private fun persistAsked(
+    context: Context,
+    permissionStore: NotificationPermissionStore,
+) {
+    val activity = context as? ComponentActivity
+    if (activity != null) {
+        activity.lifecycleScope.launch {
+            permissionStore.markAsked()
+        }
+    } else {
+        Log.w(TAG, "Contexto não é ComponentActivity; persistindo 'já pedido' em escopo de aplicação")
+        CoroutineScope(Dispatchers.IO).launch {
+            permissionStore.markAsked()
         }
     }
 }

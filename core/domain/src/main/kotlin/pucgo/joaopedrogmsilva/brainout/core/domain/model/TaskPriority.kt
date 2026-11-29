@@ -1,6 +1,8 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
 package pucgo.joaopedrogmsilva.brainout.core.domain.model
 
+import pucgo.joaopedrogmsilva.brainout.core.domain.error.InvalidModelException
+
 /**
  * Prioridade de uma [Task].
  *
@@ -25,10 +27,17 @@ enum class TaskPriority(
         /** Códigos válidos em ordem crescente (0..4) — uso agregado E2.7. */
         val VALID_CODES: List<Int> = entries.map { it.priorityCode }
 
-        /** Retorna o [TaskPriority] correspondente ao [code] (0..4). */
+        /**
+         * Retorna o [TaskPriority] correspondente ao [code] (0..4).
+         *
+         * Falha com [InvalidModelException] (e não com uma exceção crua)
+         * para que um código corrompido no banco seja classificado pela
+         * camada de cima — a restauração de backup o traduz em erro de
+         * arquivo em vez de "falha inesperada".
+         */
         fun fromCode(code: Int): TaskPriority =
             entries.firstOrNull { it.priorityCode == code }
-                ?: throw IllegalArgumentException(
+                ?: throw InvalidModelException(
                     "Prioridade inválida: $code (esperado entre ${VALID_RANGE.first} e ${VALID_RANGE.last})",
                 )
     }

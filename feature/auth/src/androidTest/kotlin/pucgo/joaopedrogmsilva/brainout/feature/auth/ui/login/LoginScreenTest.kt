@@ -40,7 +40,7 @@ import java.time.Instant
  * - Login com credenciais inválidas → erro visível no campo de senha e
  *   foco volta para ele.
  *
- * Os erros de campo NÃO aparecem no banner `errorMessage`: o
+ * Os erros de campo NÃO aparecem no banner `submissionError`: o
  * `AuthViewModel` reserva esse slot para erros de domínio sem campo
  * (contrato fixado em `AuthViewModelTest`), por isso as asserções
  * olham a semântica de erro do `OutlinedTextField` — o que também as
@@ -97,7 +97,7 @@ class LoginScreenTest {
 
         // O erro de campo aparece como `supportingText` do próprio
         // `OutlinedTextField` (o `AuthViewModel` reserva o banner
-        // `errorMessage` para erros de domínio que não são de campo —
+        // `submissionError` para erros de domínio que não são de campo —
         // contrato fixado em `AuthViewModelTest`). Verificamos o estado
         // `Error` da semântica do campo, sem depender do idioma do
         // emulador.

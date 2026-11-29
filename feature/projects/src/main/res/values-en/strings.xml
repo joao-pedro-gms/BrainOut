@@ -27,6 +27,8 @@
     <string name="project_detail_new_task_priority_label">Priority</string>
     <string name="project_detail_new_task_due_date_label">Due date (optional)</string>
     <string name="project_detail_new_task_due_date_clear">No due date</string>
+    <!-- Label of the clear-deadline action (different from the empty field text). -->
+    <string name="project_detail_new_task_due_date_clear_action">Clear deadline</string>
     <string name="project_detail_new_task_due_date_format">MM/dd/yyyy</string>
     <!-- DEF-50 — short pattern used by the holiday hint; it used to be a hardcoded "dd/MM". -->
     <string name="project_detail_new_task_due_date_format_short">MM/dd</string>
@@ -37,20 +39,15 @@
     <!-- E3.5: highlights that the deadline lands on a weekend or a holiday. -->
     <string name="deadline_not_business_day">Heads up: this deadline falls on a non-business day.</string>
     <string name="project_detail_new_task_save">Save</string>
-    <string name="project_detail_new_task_cancel">Cancel</string>
-
-    <!-- Task status labels -->
-
-    <!-- Task priority labels -->
 
     <!-- Task item menu -->
     <string name="project_detail_task_menu_move_doing">Move to In progress</string>
     <string name="project_detail_task_menu_move_done">Move to Done</string>
     <string name="project_detail_task_menu_move_todo">Move to To do</string>
     <string name="project_detail_task_menu_delete">Delete task</string>
+    <string name="project_detail_delete_task_confirm_title">Delete task</string>
+    <string name="project_detail_delete_task_confirm_body">Delete this task? This action cannot be undone.</string>
     <string name="project_detail_task_menu_more">More options</string>
-
-    <!-- Home: list and local account greeting -->
 
     <!-- Home (E2.1/E2.6 — diálogo de criar projeto + tag) -->
     <string name="home_create_project_title">New project</string>
@@ -67,6 +64,7 @@
     <string name="home_tag_manage_name_required">Enter a tag name.</string>
     <string name="home_tag_manage_color_label">Color</string>
     <string name="home_tag_manage_tag_selected">Selected</string>
+    <string name="home_edit_project_a11y">Edit the project %1$s</string>
     <string name="home_edit_project_action">Edit</string>
     <string name="home_edit_project_title">Edit project</string>
     <string name="home_edit_project_confirm">Save</string>
@@ -75,9 +73,10 @@
     <string name="common_close">Close</string>
 
     <!-- Errors from ProjectDetailViewModel (E4.6 — UI resolves by key) -->
-    <string name="project_detail_error_task_limit">Error: task limit of %1$d active tasks reached</string>
+    <string name="project_detail_error_task_limit">Task limit of %1$d active tasks reached</string>
     <string name="project_detail_error_invalid_title">Invalid title</string>
     <string name="project_detail_error_invalid_transition">Invalid status transition</string>
+    <string name="project_detail_error_stale_state">This task was changed elsewhere. Reload the list.</string>
     <string name="project_detail_error_empty_title">Task title cannot be empty</string>
     <string name="project_detail_error_action_failed">Could not complete the operation. Try again.</string>
     <string name="project_detail_error_project_not_found">This project no longer exists.</string>

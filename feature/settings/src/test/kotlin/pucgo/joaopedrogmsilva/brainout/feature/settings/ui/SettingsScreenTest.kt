@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import pucgo.joaopedrogmsilva.brainout.core.domain.model.ThemeMode
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 
 /**
@@ -100,9 +102,52 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Em breve").assertIsDisplayed()
 
         composeRule.onNodeWithTag("settings_option_notifications").performScrollTo().performClick()
-        composeRule.onNodeWithTag("settings_option_theme").performScrollTo().performClick()
 
         // Nenhuma delas despachou a ação de sair.
         assert(signOutCount == 0) { "linha sem destino despachou ação ($signOutCount)" }
+    }
+
+    /**
+     * NB-27 — a linha "Tema" abre o diálogo, mostra a seleção atual e
+     * grava a escolha pelo callback (o `NavHost` liga ao ThemeViewModel).
+     */
+    @Test
+    fun `clicar em Tema abre o dialogo e grava a escolha`() {
+        var selected: ThemeMode? = null
+        composeRule.setContent {
+            BrainOutTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    SettingsScreen(
+                        onSignOut = {},
+                        themeMode = ThemeMode.SYSTEM,
+                        onThemeModeSelected = { selected = it },
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("settings_option_theme").performScrollTo().performClick()
+        composeRule.onNodeWithTag("settings_theme_dialog").assertExists()
+        composeRule.onNodeWithTag("settings_theme_option_system").assertIsSelected()
+
+        composeRule.onNodeWithTag("settings_theme_option_dark").performClick()
+
+        assert(selected == ThemeMode.DARK) { "esperava DARK, veio $selected" }
+        composeRule.onNodeWithTag("settings_theme_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun `tema atual aparece como valor da linha`() {
+        composeRule.setContent {
+            BrainOutTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    SettingsScreen(onSignOut = {}, themeMode = ThemeMode.LIGHT)
+                }
+            }
+        }
+
+        // O rótulo da linha e o valor atual convivem na mesma linha.
+        composeRule.onNodeWithText("Tema").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Claro").performScrollTo().assertIsDisplayed()
     }
 }

@@ -21,9 +21,10 @@
     <string name="deadline_notification_title">Prazo: %1$s</string>
     <string name="deadline_notification_body">Projeto %1$s — prazo em 1 hora</string>
     <string name="deadline_action_complete">Concluir</string>
-    <string name="deadline_unknown_project">(sem projeto)</string>
     <string name="deadline_permission_denied_toast">Sem permissão de notificações — os lembretes de prazo não serão exibidos.</string>
     <string name="account_migration_title">Novos nomes de usuário</string>
     <string name="account_migration_message">As contas deste aparelho agora usam os nomes abaixo para entrar. As senhas e os dados foram preservados.</string>
+    <!-- %1$s = mensagem acima; %2$s = lista "usuário antigo → novo usuário", um por linha. -->
+    <string name="account_migration_body">%1$s\n\n%2$s</string>
     <string name="account_migration_ack">Entendi</string>
 </resources>

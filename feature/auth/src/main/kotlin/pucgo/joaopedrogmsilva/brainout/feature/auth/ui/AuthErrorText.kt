@@ -1,8 +1,16 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
 package pucgo.joaopedrogmsilva.brainout.feature.auth.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import pucgo.joaopedrogmsilva.brainout.feature.auth.R
 import pucgo.joaopedrogmsilva.brainout.feature.auth.viewmodel.AuthErrorType
 
@@ -15,6 +23,32 @@ import pucgo.joaopedrogmsilva.brainout.feature.auth.viewmodel.AuthErrorType
  */
 @Composable
 internal fun AuthErrorType.text(): String = stringResource(messageRes())
+
+/**
+ * Erro de envio do formulário; nada é desenhado quando não há erro.
+ *
+ * Texto inline em cor de erro (não o `NeoErrorBanner` do design system):
+ * o erro de formulário fica colado aos campos, sem ações. O nome evita
+ * colisão com o componente Neo.
+ */
+@Composable
+internal fun AuthErrorText(
+    errorType: AuthErrorType?,
+    testTag: String,
+) {
+    errorType?.let { type ->
+        Text(
+            text = type.text(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .testTag(testTag),
+        )
+    }
+}
 
 /** Recurso de string que descreve este erro. */
 internal fun AuthErrorType.messageRes(): Int =

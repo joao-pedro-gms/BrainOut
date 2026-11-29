@@ -13,15 +13,15 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -29,9 +29,14 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Project
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NEO_TAG_COLORS
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoActionButton
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoTextField
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
@@ -78,6 +83,7 @@ internal fun CreateProjectDialog(
     onCreateTag: (name: String, color: String) -> Unit,
     onCreateProject: (name: String, description: String?, tagIds: List<String>) -> Unit,
     errorMessage: String? = null,
+    isSubmitting: Boolean = false,
 ) {
     ProjectFormDialog(
         config =
@@ -94,6 +100,7 @@ internal fun CreateProjectDialog(
         onCreateTag = onCreateTag,
         onSubmit = onCreateProject,
         errorMessage = errorMessage,
+        isSubmitting = isSubmitting,
     )
 }
 
@@ -106,6 +113,7 @@ internal fun EditProjectDialog(
     onCreateTag: (name: String, color: String) -> Unit,
     onUpdateProject: (project: Project, tagIds: List<String>) -> Unit,
     errorMessage: String? = null,
+    isSubmitting: Boolean = false,
 ) {
     ProjectFormDialog(
         config =
@@ -127,6 +135,7 @@ internal fun EditProjectDialog(
             )
         },
         errorMessage = errorMessage,
+        isSubmitting = isSubmitting,
     )
 }
 
@@ -157,6 +166,7 @@ private fun ProjectFormDialog(
     onCreateTag: (name: String, color: String) -> Unit,
     onSubmit: (name: String, description: String?, tagIds: List<String>) -> Unit,
     errorMessage: String? = null,
+    isSubmitting: Boolean = false,
 ) {
     var name by rememberSaveable { mutableStateOf(config.initialName) }
     var description by rememberSaveable { mutableStateOf(config.initialDescription) }
@@ -171,11 +181,7 @@ private fun ProjectFormDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (errorMessage != null) {
-                    Text(
-                        text = errorMessage,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("${config.testTagPrefix}_error"),
-                    )
+                    FormErrorText(message = errorMessage, testTag = "${config.testTagPrefix}_error")
                 }
 
                 CreateProjectDialogBody(
@@ -207,6 +213,7 @@ private fun ProjectFormDialog(
             NeoActionButton(
                 text = stringResource(id = config.confirmRes),
                 onClick = {
+                    if (isSubmitting) return@NeoActionButton
                     val trimmedName = name.trim()
                     if (trimmedName.isEmpty()) {
                         nameError = HomeErrorType.NameRequired
@@ -218,24 +225,47 @@ private fun ProjectFormDialog(
                         selectedTagIds.toList(),
                     )
                 },
+                enabled = !isSubmitting,
+                isLoading = isSubmitting,
                 modifier = Modifier.testTag("${config.testTagPrefix}_confirm"),
             )
         },
     )
 
     if (showAddTag) {
+        // Fecha só quando a tag nova chega na lista — fechar no clique
+        // perdia o nome digitado se a criação falhasse (nome duplicado).
+        val tagsAtOpen = remember { availableTags.size }
+        LaunchedEffect(availableTags.size) {
+            if (availableTags.size > tagsAtOpen) showAddTag = false
+        }
         TagManageDialog(
             availableTags = availableTags,
             selectedTagIds = selectedTagIds.toList(),
             onTagToggle = { toggleTagId(selectedTagIds, it) },
             onDismiss = { showAddTag = false },
-            onCreate = { tagName, color ->
-                onCreateTag(tagName, color)
-                showAddTag = false
-            },
+            onCreate = { tagName, color -> onCreateTag(tagName, color) },
             testTagPrefix = config.testTagPrefix,
+            errorMessage = errorMessage,
+            isSubmitting = isSubmitting,
         )
     }
+}
+
+/** Erro de ação no topo do formulário, anunciado pelo leitor de tela. */
+@Composable
+private fun FormErrorText(
+    message: String,
+    testTag: String,
+) {
+    Text(
+        text = message,
+        color = MaterialTheme.colorScheme.error,
+        modifier =
+            Modifier
+                .testTag(testTag)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @Composable
@@ -253,27 +283,18 @@ private fun CreateProjectDialogBody(
         // estiver preenchido. A mensagem é resolvida via
         // [resolveNameError] para manter a string
         // localizada em pt/en (regra E4.6).
-        OutlinedTextField(
+        NeoTextField(
             value = fields.name,
             onValueChange = callbacks.onNameChange,
-            label = { Text(text = stringResource(id = R.string.home_create_project_name_label)) },
-            singleLine = true,
+            label = stringResource(id = R.string.home_create_project_name_label),
             isError = fields.nameError != null,
-            supportingText = {
-                val resolved = resolveNameError(fields.nameError)
-                if (resolved != null) {
-                    Text(
-                        text = resolved,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
+            supportingText = resolveNameError(fields.nameError),
             modifier = Modifier.testTag("${testTagPrefix}_name"),
         )
-        OutlinedTextField(
+        NeoTextField(
             value = fields.description,
             onValueChange = callbacks.onDescriptionChange,
-            label = { Text(text = stringResource(id = R.string.home_create_project_description_label)) },
+            label = stringResource(id = R.string.home_create_project_description_label),
             singleLine = false,
             modifier = Modifier.testTag("${testTagPrefix}_description"),
         )
@@ -316,22 +337,20 @@ private fun CreateProjectTagsFlow(
     onTagToggle: (String) -> Unit,
     testTagPrefix: String,
 ) {
+    val selectedLabel = stringResource(id = R.string.home_tag_manage_tag_selected)
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(NeoSpacing.xs),
         verticalArrangement = Arrangement.spacedBy(NeoSpacing.xxs),
     ) {
         availableTags.forEach { chip ->
-            val isSelected = selectedTagIds.contains(chip.id)
-            FilterChip(
-                selected = isSelected,
-                onClick = { onTagToggle(chip.id) },
-                label = { Text(text = chip.name) },
-                // E4.4: FilterChip padrão M3 tem ~32dp de altura.
-                // Aplicamos 48dp para satisfazer WCAG 2.5.5.
-                modifier =
-                    Modifier
-                        .heightIn(min = NeoSizes.touchMin)
-                        .testTag("${testTagPrefix}_tag_${chip.id}"),
+            // O mesmo `TagManageChip` da superfície de gerenciamento:
+            // uma única receita visual para selecionar tag no formulário.
+            TagManageChip(
+                chip = chip,
+                selected = selectedTagIds.contains(chip.id),
+                selectedLabel = selectedLabel,
+                onToggle = { onTagToggle(chip.id) },
+                modifier = Modifier.testTag("${testTagPrefix}_tag_${chip.id}"),
             )
         }
     }
@@ -340,8 +359,8 @@ private fun CreateProjectTagsFlow(
 @Preview(showBackground = true)
 @Composable
 private fun EditProjectDialogPreview() {
-    val urgent = TagChip(id = "urgent", name = "Urgente", color = "#BA1A1A")
-    val study = TagChip(id = "study", name = "Estudos", color = "#6750A4")
+    val urgent = TagChip(id = "urgent", name = "Urgente", color = NEO_TAG_COLORS[2])
+    val study = TagChip(id = "study", name = "Estudos", color = NEO_TAG_COLORS[9])
     BrainOutTheme {
         Surface {
             EditProjectDialog(

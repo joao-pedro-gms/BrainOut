@@ -29,11 +29,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.ui.R
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -119,15 +119,15 @@ fun NeoDeadlineChip(
         }
     val containerColor =
         when (proximity) {
-            NeoDeadlineProximity.OVERDUE -> MaterialTheme.colorScheme.errorContainer
+            NeoDeadlineProximity.OVERDUE -> LocalNeoColors.current.errorContainer
             NeoDeadlineProximity.TODAY -> LocalNeoColors.current.warningContainer
-            else -> MaterialTheme.colorScheme.surfaceVariant
+            else -> LocalNeoColors.current.surfaceAlt
         }
     val contentColor =
         when (proximity) {
-            NeoDeadlineProximity.OVERDUE -> MaterialTheme.colorScheme.onErrorContainer
+            NeoDeadlineProximity.OVERDUE -> LocalNeoColors.current.errorText
             NeoDeadlineProximity.TODAY -> LocalNeoColors.current.warningText
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
+            else -> LocalNeoColors.current.textMuted
         }
     val description =
         when (proximity) {
@@ -144,7 +144,7 @@ fun NeoDeadlineChip(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         color = containerColor,
         contentColor = contentColor,
-        border = BorderStroke(NeoBorders.subtle, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(NeoBorders.subtle, LocalNeoColors.current.borderDefault),
         shape = MaterialTheme.shapes.extraSmall,
     ) {
         Row(
@@ -155,11 +155,11 @@ fun NeoDeadlineChip(
             Icon(
                 painter = painterResource(R.drawable.neo_ic_assignment),
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
+                modifier = Modifier.size(NeoSizes.iconMeta),
             )
             Text(
                 text = dateText,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
     }

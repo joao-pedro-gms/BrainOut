@@ -3,6 +3,7 @@
 
 package pucgo.joaopedrogmsilva.brainout.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +17,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 
@@ -41,7 +44,10 @@ fun NeoCard(
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        // A identidade fixa elevação tonal 0 e separa o cartão pela
+        // borda de 2 dp — a sombra difusa do M3 é o que o DESIGN exclui.
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(NeoBorders.default, LocalNeoColors.current.borderDefault),
         shape = RoundedCornerShape(NeoRadii.card),
     ) {
         Column(

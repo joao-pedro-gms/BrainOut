@@ -107,9 +107,12 @@ class BackupViewModelTest {
             viewModel.cancelPendingExport()
 
             viewModel.export(EXPORT_URI)
-            val state = viewModel.state.first { it.errorType != null }
 
-            assertThat(state.errorType).isEqualTo(BackupErrorType.ExportFailed)
+            // Sem senha pendente (ex.: processo morto com o seletor
+            // aberto) a operação nem começa: nada de erro na tela —
+            // o usuário não tentou exportar — e nada de escrita.
+            assertThat(viewModel.state.value.errorType).isNull()
+            assertThat(viewModel.state.value.isBusy).isFalse()
             assertThat(repository.exportedPassphrase).isNull()
         }
 

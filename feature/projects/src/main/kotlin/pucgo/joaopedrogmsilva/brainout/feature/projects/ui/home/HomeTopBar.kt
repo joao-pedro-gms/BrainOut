@@ -6,7 +6,6 @@ package pucgo.joaopedrogmsilva.brainout.feature.projects.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,8 +21,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.neoTopAppBarColors
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
@@ -42,7 +41,7 @@ internal fun HomeTopBar(user: HomeUser?) {
                     Box(
                         modifier =
                             Modifier
-                                .size(40.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
+                                .size(NeoSizes.avatar * LocalDensity.current.fontScale.coerceAtLeast(1f))
                                 .clearAndSetSemantics {}
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.primaryContainer),
@@ -55,15 +54,13 @@ internal fun HomeTopBar(user: HomeUser?) {
                         )
                     }
                 }
-                Column {
-                    Text(
-                        text =
-                            user?.let { stringResource(id = R.string.home_topbar_greeting, it.displayName) }
-                                ?: stringResource(id = R.string.home_topbar_greeting_generic),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
+                Text(
+                    text =
+                        user?.let { stringResource(id = R.string.home_topbar_greeting, it.displayName) }
+                            ?: stringResource(id = R.string.home_topbar_greeting_generic),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
             }
         },
         colors = neoTopAppBarColors(),

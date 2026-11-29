@@ -7,14 +7,20 @@
 
 package pucgo.joaopedrogmsilva.brainout.navigation
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.util.Log
+import androidx.activity.ComponentActivity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -22,6 +28,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import pucgo.joaopedrogmsilva.brainout.core.data.session.ActiveUserProvider
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoMotion
@@ -32,6 +39,7 @@ import pucgo.joaopedrogmsilva.brainout.feature.projects.ui.home.HomeScreen
 import pucgo.joaopedrogmsilva.brainout.feature.projects.ui.projectdetail.ProjectDetailScreen
 import pucgo.joaopedrogmsilva.brainout.feature.settings.ui.BackupSection
 import pucgo.joaopedrogmsilva.brainout.feature.settings.ui.SettingsScreen
+import pucgo.joaopedrogmsilva.brainout.feature.settings.viewmodel.ThemeViewModel
 import pucgo.joaopedrogmsilva.brainout.feature.tasks.navigation.dashboardGraph
 import pucgo.joaopedrogmsilva.brainout.feature.tasks.navigation.tasksGraph
 import pucgo.joaopedrogmsilva.brainout.notifications.NotificationPermissionRequest
@@ -99,6 +107,7 @@ private fun NavGraphBuilder.addSplashRoute(navController: NavHostController) {
                 Log.d(TAG, "Navegando: Splash -> Login")
                 navController.navigate(BrainOutRoutes.Login) {
                     popUpTo(BrainOutRoutes.Splash) { inclusive = true }
+                    launchSingleTop = true
                 }
             },
         )
@@ -112,6 +121,7 @@ private fun NavGraphBuilder.addLoginRoute(navController: NavHostController) {
                 Log.d(TAG, "Navegando: Login -> Home")
                 navController.navigate(BrainOutRoutes.MainGraph) {
                     popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
                 }
             },
             onCreateAccountClicked = {
@@ -129,6 +139,7 @@ private fun NavGraphBuilder.addRegisterRoute(navController: NavHostController) {
                 Log.d(TAG, "Navegando: Register -> Home")
                 navController.navigate(BrainOutRoutes.MainGraph) {
                     popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
                 }
             },
             onHaveAccountClicked = {
@@ -147,7 +158,9 @@ private fun NavGraphBuilder.addHomeRoute(
         HomeScreen(
             onOpenProject = { projectId ->
                 Log.d(TAG, "Navegando: Home -> ProjectDetail($projectId)")
-                navController.navigate(BrainOutRoutes.projectDetail(projectId))
+                navController.navigate(BrainOutRoutes.projectDetail(projectId)) {
+                    launchSingleTop = true
+                }
             },
         )
         // DEF-45 — o pedido da permissão vive **dentro** da Home: na
@@ -187,7 +200,12 @@ private fun NavGraphBuilder.addSettingsRoute(
     activeUserProvider: ActiveUserProvider,
 ) {
     composable(route = BrainOutRoutes.Settings) {
-        val lifecycleOwner = LocalLifecycleOwner.current
+        // O Activity (não o NavBackStackEntry) é dono do escopo: sair
+        // de Settings no meio do sign-out não pode cancelar a escrita
+        // da sessão nem a navegação para Login.
+        val activity = LocalContext.current.findActivity()
+        val themeViewModel: ThemeViewModel = hiltViewModel()
+        val themeMode by themeViewModel.themeMode.collectAsState()
         SettingsScreen(
             onSignOut = {
                 Log.d(TAG, "Navegando: Settings -> SignOut (Limpando sessão)")
@@ -195,17 +213,39 @@ private fun NavGraphBuilder.addSettingsRoute(
                 // sobrevive à saída de Settings e navega apenas após
                 // a escrita concluir — evita sessão órfã no próximo
                 // lançamento do app.
-                lifecycleOwner.lifecycleScope.launch {
-                    activeUserProvider.signOut()
-                    navController.clearMainBackStacks()
-                    navController.navigate(BrainOutRoutes.Login) {
-                        popUpTo(0) { inclusive = true }
+                val scope = activity?.lifecycleScope
+                if (scope == null) {
+                    Log.w(TAG, "Sem Activity para o sign-out; sessão não foi limpa")
+                } else {
+                    scope.launch {
+                        try {
+                            activeUserProvider.signOut()
+                            navController.clearMainBackStacks()
+                            navController.navigate(BrainOutRoutes.Login) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            // Sessão não foi limpa: manter o usuário em
+                            // Settings é menos danoso que abrir o Login
+                            // com a sessão ainda válida no DataStore.
+                            Log.e(TAG, "Falha ao encerrar a sessão", error)
+                        }
                     }
                 }
             },
+            themeMode = themeMode,
+            onThemeModeSelected = themeViewModel::setThemeMode,
             backupContent = {
                 BackupSection(
                     onRestoreCompleted = {
+                        // A restauração preserva credenciais e as outras
+                        // contas (backup v2 por conta): a sessão continua
+                        // válida e o usuário volta à Home. As pilhas de
+                        // abas são limpas para que estados salvos antes da
+                        // restauração não ressuscitem telas com dados velhos.
+                        navController.clearMainBackStacks()
                         navController.navigate(BrainOutRoutes.MainGraph) {
                             popUpTo(0) { inclusive = true }
                         }
@@ -214,4 +254,14 @@ private fun NavGraphBuilder.addSettingsRoute(
             },
         )
     }
+}
+
+/** Sobe a cadeia de contextos até a Activity que hospeda o `NavHost`. */
+private fun Context.findActivity(): ComponentActivity? {
+    var current: Context = this
+    while (current is ContextWrapper) {
+        if (current is ComponentActivity) return current
+        current = current.baseContext
+    }
+    return null
 }

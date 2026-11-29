@@ -173,6 +173,48 @@ class ProjectDaoSearchSortOrderTest {
             assertThat(porNome.map { it.id }).containsExactly("p-1")
         }
 
+    /**
+     * `COLLATE NOCASE`: a ordem alfabética não pode depender de a
+     * inicial estar em maiúscula. Com BINARY, `Banana` < `Caju` <
+     * `banana`; com NOCASE e desempate por `id`, a ordem é estável.
+     */
+    @Test
+    fun `name asc ignora caixa e desempata por id`() =
+        runTest {
+            val instante = Instant.parse("2026-05-01T00:00:00Z")
+            listOf(
+                sampleProject(id = "p-b", ownerId = "u-3", name = "banana", createdAt = instante),
+                sampleProject(id = "p-a", ownerId = "u-3", name = "Banana", createdAt = instante),
+                sampleProject(id = "p-c", ownerId = "u-3", name = "Caju", createdAt = instante),
+            ).forEach { projectDao.insert(it) }
+
+            val ids =
+                projectDao
+                    .searchProjects("u-3", "", null, SortOrder.NameAsc.toStorageKey())
+                    .first()
+                    .map { it.id }
+
+            assertThat(ids).containsExactly("p-a", "p-b", "p-c").inOrder()
+        }
+
+    /** `created_at` duplicado não pode gerar ordem indefinida entre refreshes. */
+    @Test
+    fun `created desc desempata por id quando os carimbos coincidem`() =
+        runTest {
+            val instante = Instant.parse("2026-05-02T00:00:00Z")
+            listOf("p-y", "p-x").forEach {
+                projectDao.insert(sampleProject(id = it, ownerId = "u-4", createdAt = instante))
+            }
+
+            val ids =
+                projectDao
+                    .searchProjects("u-4", "", null, SortOrder.CreatedDesc.toStorageKey())
+                    .first()
+                    .map { it.id }
+
+            assertThat(ids).containsExactly("p-x", "p-y").inOrder()
+        }
+
     /** O filtro por owner continua isolando contas no mesmo banco. */
     @Test
     fun `a busca nao vaza projetos de outro proprietario`() =

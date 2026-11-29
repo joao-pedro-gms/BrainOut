@@ -16,6 +16,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.hasTextExactly
@@ -32,8 +34,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoErrorBannerTestTags
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoLoadingState
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoWindowProvider
+import pucgo.joaopedrogmsilva.brainout.feature.tasks.R
 
 /**
  * Verifica a renderização inicial da [DashboardContent] (E2.7):
@@ -206,7 +210,12 @@ class DashboardScreenTest {
                 val currentDensity = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(currentDensity.density, 2f)) {
                     Surface(modifier = Modifier.fillMaxSize()) {
-                        DashboardLoading()
+                        // O loading agora é o NeoLoadingState do :core:ui
+                        // (o wrapper local foi removido); a tag fica no modifier.
+                        NeoLoadingState(
+                            text = stringResource(id = R.string.dashboard_loading_aria_label),
+                            modifier = Modifier.testTag(DashboardTestTags.LOADING),
+                        )
                     }
                 }
             }

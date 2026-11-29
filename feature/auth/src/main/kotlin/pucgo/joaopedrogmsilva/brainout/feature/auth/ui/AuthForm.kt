@@ -59,7 +59,7 @@ internal fun AuthScreenScaffold(
                 title = {
                     Text(
                         text = stringResource(id = titleRes),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                     )
                 },
                 // A mesma receita de cor das barras de Tasks e
@@ -107,25 +107,6 @@ internal fun AuthSubtitle(textRes: Int) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-/** Banner de erro do formulário; nada é desenhado quando não há erro. */
-@Composable
-internal fun AuthErrorBanner(
-    errorType: AuthErrorType?,
-    testTag: String,
-) {
-    errorType?.let { type ->
-        Text(
-            text = type.text(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .testTag(testTag),
-        )
-    }
 }
 
 /**

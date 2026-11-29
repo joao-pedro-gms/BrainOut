@@ -3,6 +3,7 @@ package pucgo.joaopedrogmsilva.brainout.core.data.local.entity
 
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import pucgo.joaopedrogmsilva.brainout.core.domain.error.InvalidModelException
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Project
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Tag
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
@@ -97,6 +98,44 @@ class EntityMappingTest {
         val back = entity.toDomain()
         assertThat(back).isEqualTo(task)
         assertThat(back.completedAt).isEqualTo(completion)
+    }
+
+    @Test
+    fun `task entity toDomain rejeita status corrompido com erro tipado`() {
+        val entity =
+            TaskEntity(
+                id = "t-1",
+                projectId = "p-1",
+                title = "Corrompida",
+                priorityCode = TaskPriority.LOW.priorityCode,
+                status = "PAUSED",
+                assigneeId = null,
+                dueDate = null,
+                createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+            )
+
+        val ex = runCatching { entity.toDomain() }.exceptionOrNull()
+
+        assertThat(ex).isInstanceOf(InvalidModelException::class.java)
+    }
+
+    @Test
+    fun `task entity toDomain rejeita prioridade corrompida com erro tipado`() {
+        val entity =
+            TaskEntity(
+                id = "t-1",
+                projectId = "p-1",
+                title = "Corrompida",
+                priorityCode = 9,
+                status = TaskStatus.TODO.name,
+                assigneeId = null,
+                dueDate = null,
+                createdAt = Instant.parse("2026-01-01T00:00:00Z"),
+            )
+
+        val ex = runCatching { entity.toDomain() }.exceptionOrNull()
+
+        assertThat(ex).isInstanceOf(InvalidModelException::class.java)
     }
 
     @Test

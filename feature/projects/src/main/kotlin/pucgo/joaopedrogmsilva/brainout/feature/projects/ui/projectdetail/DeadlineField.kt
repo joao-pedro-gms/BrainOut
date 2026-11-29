@@ -1,11 +1,11 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
-@file:Suppress("NewApi") // java.time.* precisa de API 26.
 
 package pucgo.joaopedrogmsilva.brainout.feature.projects.ui.projectdetail
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -31,6 +31,7 @@ import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.DeadlineInfo
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoActionButton
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
 import java.time.Instant
@@ -104,9 +105,11 @@ internal fun DeadlineField(
                 modifier =
                     Modifier
                         .heightIn(min = NeoSizes.touchMin)
-                        .testTag("deadline_clear"),
+                        .testTag(ProjectDetailTestTags.DEADLINE_CLEAR),
             ) {
-                Text(stringResource(R.string.project_detail_new_task_due_date_clear))
+                // A ação de limpar tem rótulo próprio: o texto do campo
+                // vazio ("Sem prazo") descreve o estado, não a ação.
+                Text(stringResource(R.string.project_detail_new_task_due_date_clear_action))
             }
             DeadlineHint(dueDate, evaluateDeadline)
         }
@@ -136,7 +139,12 @@ private fun DeadlineHint(
             unavailable = true
         }
     }
-    if (unavailable) Text(stringResource(R.string.deadline_holidays_unavailable))
+    if (unavailable) {
+        Text(
+            stringResource(R.string.deadline_holidays_unavailable),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
     val holiday = info?.nextHoliday
     if (holiday != null) {
         // DEF-50 — o padrão curto vem do `strings.xml`: com "dd/MM"
@@ -153,7 +161,12 @@ private fun DeadlineHint(
             modifier = Modifier.testTag(ProjectDetailTestTags.NEW_TASK_HOLIDAY_HINT),
         )
     }
-    if (info?.isBusinessDay == false) Text(stringResource(R.string.deadline_not_business_day))
+    if (info?.isBusinessDay == false) {
+        Text(
+            stringResource(R.string.deadline_not_business_day),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -166,12 +179,15 @@ private fun DeadlinePicker(
     val state = rememberDatePickerState(initialSelectedDateMillis = dueDate?.let { deadlineToPickerDate(it) })
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        // A identidade reserva o raio de 16 dp para modais; o padrão
+        // do M3 é 28 dp.
+        shape = RoundedCornerShape(NeoRadii.modal),
         confirmButton = {
             NeoActionButton(
                 text = stringResource(R.string.project_detail_new_task_save),
                 enabled = state.selectedDateMillis != null,
                 onClick = { state.selectedDateMillis?.let { onConfirm(pickerDateToDeadline(it)) } },
-                modifier = Modifier.testTag("deadline_picker_confirm"),
+                modifier = Modifier.testTag(ProjectDetailTestTags.DEADLINE_PICKER_CONFIRM),
             )
         },
         dismissButton = {
@@ -179,7 +195,7 @@ private fun DeadlinePicker(
                 onClick = onDismiss,
                 // E4.4: 48dp mínimo para área de toque (WCAG 2.5.5).
                 modifier = Modifier.heightIn(min = NeoSizes.touchMin),
-            ) { Text(stringResource(R.string.project_detail_new_task_cancel)) }
+            ) { Text(stringResource(R.string.common_close)) }
         },
     ) { DatePicker(state = state) }
 }

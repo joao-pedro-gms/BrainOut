@@ -127,7 +127,7 @@ class NeoTokenParityTest {
     @Test
     fun `tamanhos declarados batem com os tokens`() {
         val declared = numericGroupFrom(json, "sizes")
-        assertThat(declared).hasSize(12)
+        assertThat(declared).hasSize(16)
         val implemented =
             mapOf(
                 "touchMin" to NeoSizes.touchMin,
@@ -142,6 +142,10 @@ class NeoTokenParityTest {
                 "badgeMinHeight" to NeoSizes.badgeMinHeight,
                 "navMinHeight" to NeoSizes.navMinHeight,
                 "bannerMinHeight" to NeoSizes.bannerMinHeight,
+                "loadingMinHeight" to NeoSizes.loadingMinHeight,
+                "emptyStateMinHeight" to NeoSizes.emptyStateMinHeight,
+                "loadingSpinner" to NeoSizes.loadingSpinner,
+                "avatar" to NeoSizes.avatar,
             )
         assertDpParity(declared, implemented)
     }

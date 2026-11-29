@@ -143,12 +143,17 @@ internal fun HomeSortMenu(
     // DEF-22 — descrição de estado para o TalkBack: quem não enxerga o
     // check precisa ouvir que a opção é a selecionada.
     val selectedOrderLabel = stringResource(id = R.string.home_sort_option_selected)
+    val sortStateDescription = stringResource(id = sortOrderLabelRes(current))
     Box {
         IconButton(
             onClick = { expanded = true },
             modifier =
                 Modifier
                     .testTag(HomeTestTags.SORT_MENU_BUTTON)
+                    // A ordem ativa também é anunciada: sem isto, o
+                    // botão só diz "Ordenar" e o estado fica escondido
+                    // no menu.
+                    .semantics { stateDescription = sortStateDescription }
                     // E4.4: 48dp mínimo WCAG 2.5.5.
                     .heightIn(min = NeoSizes.touchMin),
         ) {

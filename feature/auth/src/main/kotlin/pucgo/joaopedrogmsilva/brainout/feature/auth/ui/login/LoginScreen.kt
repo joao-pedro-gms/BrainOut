@@ -1,15 +1,12 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
 // Tela de Login — formulário funcional com validação (E1.6).
-// Marcos E1.7 e E1.8 são cobertos via SessionViewModel em :feature:auth
-// e SessionStore em :core:data.
+// A sessão é persistida pelo próprio AuthViewModel via SessionStore
+// (:core:data) — não existe mais SessionViewModel.
 
 package pucgo.joaopedrogmsilva.brainout.feature.auth.ui.login
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -35,9 +32,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoTextField
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoVisibilityToggle
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
-import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.feature.auth.R
-import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthErrorBanner
+import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthErrorText
 import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthFormScaffold
 import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthScreenScaffold
 import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthSecondaryButton
@@ -95,10 +91,11 @@ fun LoginScreen(
  * Conteúdo da tela de login, isolado para manter a função public abaixo
  * do limite de linhas do detekt (LongMethod).
  *
- * [Modifier.imePadding] (DEF-27) vem **antes** do `verticalScroll` para que
- * a altura do teclado entre nas restrições da área rolável: em edge-to-edge
- * o IME não redimensiona a janela, então sem isso o campo de senha e o botão
- * de envio ficariam atrás do teclado em paisagem ou em tela baixa.
+ * O `imePadding` (DEF-27) do `AuthFormScaffold` vem **antes** do
+ * `verticalScroll` para que a altura do teclado entre nas restrições da
+ * área rolável: em edge-to-edge o IME não redimensiona a janela, então
+ * sem isso o campo de senha e o botão de envio ficariam atrás do
+ * teclado em paisagem ou em tela baixa.
  */
 @Composable
 internal fun LoginBody(
@@ -139,9 +136,8 @@ internal fun LoginBody(
                 ),
         )
 
-        AuthErrorBanner(errorType = uiState.errorMessage, testTag = LoginTestTags.ERROR_BANNER)
+        AuthErrorText(errorType = uiState.submissionError, testTag = LoginTestTags.ERROR_BANNER)
 
-        Spacer(modifier = Modifier.height(NeoSpacing.xs))
         AuthSubmitButton(
             labelRes = R.string.login_cta,
             isLoading = uiState.isLoading,
@@ -343,7 +339,7 @@ private fun LoginScreenPreview() {
                         onSubmit = {},
                         onCreateAccountClicked = {},
                     ),
-                uiState = AuthUiState(username = "joao@example.com", password = "senha-de-exemplo"),
+                uiState = AuthUiState(username = "joao", password = "senha-de-exemplo"),
             )
         }
     }

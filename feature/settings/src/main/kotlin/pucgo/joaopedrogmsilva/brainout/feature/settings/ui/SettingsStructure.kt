@@ -25,6 +25,9 @@ internal enum class SettingsRowKind {
     /** Executa uma ação local (as duas linhas de backup). */
     Local,
 
+    /** Abre o diálogo de escolha de tema (System/Light/Dark). */
+    Theme,
+
     /** Ainda não tem destino: o toque responde "Em breve". */
     Placeholder,
 }
@@ -71,7 +74,7 @@ internal val SettingsSections: List<SettingsSection> =
             titleRes = R.string.settings_section_appearance,
             options =
                 listOf(
-                    SettingsOption(SettingsRowKind.Placeholder, "theme", R.string.settings_option_theme),
+                    SettingsOption(SettingsRowKind.Theme, "theme", R.string.settings_option_theme),
                 ),
         ),
         SettingsSection(

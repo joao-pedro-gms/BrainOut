@@ -4,6 +4,7 @@ package pucgo.joaopedrogmsilva.brainout.feature.settings.ui
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -13,6 +14,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import pucgo.joaopedrogmsilva.brainout.core.domain.repository.BackupAccountOption
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.feature.settings.R
 
@@ -25,6 +27,7 @@ internal fun BackupAccountDialog(
 ) {
     AlertDialog(
         onDismissRequest = onCancel,
+        shape = RoundedCornerShape(NeoRadii.modal),
         title = { Text(stringResource(R.string.settings_backup_select_account)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -41,6 +44,7 @@ internal fun BackupAccountDialog(
                 }
             }
         },
+        // A escolha da conta já é a confirmação — não há botão separado.
         confirmButton = {},
         dismissButton = {
             TextButton(

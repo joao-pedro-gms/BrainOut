@@ -11,12 +11,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,11 +27,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoActionButton
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
-import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoWindowInfo
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.neoPageGutter
 import pucgo.joaopedrogmsilva.brainout.feature.auth.R
 import pucgo.joaopedrogmsilva.brainout.core.ui.R as UiR
+
+/** Tamanho da marca na Splash — não há token Neo para arte de abertura. */
+private val LogoSize = 160.dp
 
 /**
  * Tela inicial do app.
@@ -49,14 +53,14 @@ fun SplashScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = NeoSpacing.lg),
+                .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             modifier =
                 Modifier
                     .verticalScroll(rememberScrollState())
+                    .neoPageGutter(margin = LocalNeoWindowInfo.current.margin)
                     .testTag(SplashScreenTestTags.CONTENT),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(NeoSpacing.mdPlus),
@@ -68,7 +72,7 @@ fun SplashScreen(
                 contentDescription = null,
                 modifier =
                     Modifier
-                        .size(160.dp)
+                        .size(LogoSize)
                         .testTag(SplashScreenTestTags.LOGO),
             )
             Text(
@@ -83,20 +87,17 @@ fun SplashScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            Button(
+            // Bloco de ação amarelo da identidade — o mesmo componente do
+            // submit de Login/Cadastro e das confirmações de diálogo.
+            NeoActionButton(
+                text = stringResource(id = R.string.splash_cta),
                 onClick = onStartClicked,
-                // E4.4/WCAG 2.5.5: o `Button` padrão do Material 3 tem
-                // 40dp; o alvo mínimo da identidade é `NeoSizes.touchMin`.
                 modifier =
                     Modifier
-                        .heightIn(min = NeoSizes.touchMin)
-                        .padding(top = NeoSpacing.xs),
-            ) {
-                Text(
-                    text = stringResource(id = R.string.splash_cta),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
+                        .fillMaxWidth()
+                        .padding(top = NeoSpacing.xs)
+                        .testTag(SplashScreenTestTags.CTA),
+            )
         }
     }
 }
@@ -109,6 +110,7 @@ fun SplashScreen(
 object SplashScreenTestTags {
     const val CONTENT: String = "splash_content"
     const val LOGO: String = "splash_logo"
+    const val CTA: String = "splash_cta"
 }
 
 @Preview(showBackground = true, showSystemUi = true)

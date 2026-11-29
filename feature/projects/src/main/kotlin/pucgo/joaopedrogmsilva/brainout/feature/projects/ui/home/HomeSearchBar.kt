@@ -17,7 +17,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoTextField
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
@@ -46,22 +46,24 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.R as UiR
 private const val TAG_FILTER_ALL_KEY: String = "__all__"
 
 /**
- * Barra de busca textual (E2.6). `OutlinedTextField` com placeholder
- * localizado; ícone de limpar (X) surge apenas quando o campo tem
- * texto para reduzir ruído visual. O debounce de I/O é aplicado no
- * ViewModel — esta composable dispara o callback em cada keystroke
+ * Barra de busca textual (E2.6). `NeoTextField` com a lupa no
+ * `leadingIcon` e o placeholder localizado (que também serve de
+ * rótulo flutuante); ícone de limpar (X) surge apenas quando o campo
+ * tem texto para reduzir ruído visual. O debounce de I/O é aplicado
+ * no ViewModel — esta composable dispara o callback em cada keystroke
  * para feedback visual imediato do campo.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun HomeSearchBar(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    val placeholder = stringResource(id = R.string.home_search_placeholder)
+    NeoTextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(text = stringResource(id = R.string.home_search_placeholder)) },
+        label = placeholder,
+        placeholder = placeholder,
         leadingIcon = {
             Icon(
                 painter = painterResource(UiR.drawable.neo_ic_search),
@@ -85,7 +87,6 @@ internal fun HomeSearchBar(
                 }
             }
         },
-        singleLine = true,
         modifier =
             Modifier
                 .fillMaxWidth()

@@ -85,10 +85,11 @@ interface ProjectDao {
           )
           AND (:tagId IS NULL OR t.id = :tagId)
         ORDER BY
-          CASE WHEN :sort = 'name_asc' THEN p.name END ASC,
-          CASE WHEN :sort = 'name_desc' THEN p.name END DESC,
+          CASE WHEN :sort = 'name_asc' THEN p.name COLLATE NOCASE END ASC,
+          CASE WHEN :sort = 'name_desc' THEN p.name COLLATE NOCASE END DESC,
           CASE WHEN :sort = 'created_asc' THEN p.created_at END ASC,
-          CASE WHEN :sort = 'created_desc' OR :sort = '' THEN p.created_at END DESC
+          CASE WHEN :sort = 'created_desc' OR :sort = '' THEN p.created_at END DESC,
+          p.id ASC
         """,
     )
     fun searchProjects(

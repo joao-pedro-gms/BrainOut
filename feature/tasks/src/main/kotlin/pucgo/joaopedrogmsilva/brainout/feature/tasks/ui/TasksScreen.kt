@@ -21,12 +21,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -41,11 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
@@ -55,6 +55,7 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoCard
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoDeadlineChip
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoEmptyState
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoErrorBanner
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoLoadingState
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoPriorityIndicator
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoPriorityLegend
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoTaskPriorityChip
@@ -76,7 +77,8 @@ import pucgo.joaopedrogmsilva.brainout.feature.tasks.R
  * ativo, com join do nome do projeto para exibição inline.
  *
  * Renderização (E2.8 — estados de erro):
- * - `isLoading = true` e sem erro → [CircularProgressIndicator] centralizado.
+ * - `isLoading = true` e sem erro → `NeoLoadingState` (spinner + texto)
+ *   centralizado.
  * - `errorMessage != null` → banner com "Tentar novamente" (prioridade sobre
  *   empty state para evitar lista vazia enganosa).
  * - lista vazia → cartão com mensagem explicando o que fazer.
@@ -174,7 +176,12 @@ internal fun TasksContent(
                     onToggleSortByPriority = onToggleSortByPriority,
                 )
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { NeoPriorityLegend() }
+            // A legenda da rampa só faz sentido com linhas na lista —
+            // em loading/erro/vazio ela explicaria cores que não estão
+            // na tela.
+            if (state.rows.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { NeoPriorityLegend() }
+            }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             }
@@ -183,15 +190,7 @@ internal fun TasksContent(
             }
             if (!state.isLoading && state.errorMessage == null) {
                 items(items = state.rows, key = { it.task.id }) { row ->
-                    Box(
-                        Modifier.animateItem(
-                            fadeInSpec = tween(NeoMotion.selection),
-                            fadeOutSpec = tween(NeoMotion.selection),
-                            placementSpec = tween(NeoMotion.selection),
-                        ),
-                    ) {
-                        TaskCard(row)
-                    }
+                    AnimatedTaskItem(row)
                 }
             }
         }
@@ -209,23 +208,46 @@ internal fun TasksContent(
                     onToggleSortByPriority = onToggleSortByPriority,
                 )
             }
-            item { NeoPriorityLegend() }
+            // Mesma regra da grade: legenda só com linhas na lista.
+            if (state.rows.isNotEmpty()) {
+                item { NeoPriorityLegend() }
+            }
             item { HorizontalDivider(color = MaterialTheme.colorScheme.outline) }
             item { TasksStateContent(state, onRetry, onDismissError) }
             if (!state.isLoading && state.errorMessage == null) {
                 items(items = state.rows, key = { it.task.id }) { row ->
-                    Box(
-                        Modifier.animateItem(
-                            fadeInSpec = tween(NeoMotion.selection),
-                            fadeOutSpec = tween(NeoMotion.selection),
-                            placementSpec = tween(NeoMotion.selection),
-                        ),
-                    ) {
-                        TaskCard(row)
-                    }
+                    AnimatedTaskItem(row)
                 }
             }
         }
+    }
+}
+
+/** Cartão de tarefa com a animação de entrada/saída/movimento da grade. */
+@Composable
+private fun LazyGridItemScope.AnimatedTaskItem(row: TaskRow) {
+    Box(
+        Modifier.animateItem(
+            fadeInSpec = tween(NeoMotion.selection),
+            fadeOutSpec = tween(NeoMotion.selection),
+            placementSpec = tween(NeoMotion.selection),
+        ),
+    ) {
+        TaskCard(row)
+    }
+}
+
+/** Cartão de tarefa com a animação de entrada/saída/movimento da lista. */
+@Composable
+private fun LazyItemScope.AnimatedTaskItem(row: TaskRow) {
+    Box(
+        Modifier.animateItem(
+            fadeInSpec = tween(NeoMotion.selection),
+            fadeOutSpec = tween(NeoMotion.selection),
+            placementSpec = tween(NeoMotion.selection),
+        ),
+    ) {
+        TaskCard(row)
     }
 }
 
@@ -279,8 +301,8 @@ private fun TasksFilterRow(
                 // primária (WCAG 1.4.1).
                 colors =
                     FilterChipDefaults.filterChipColors(
-                        containerColor = neoPriorityContainer(priority.priorityCode),
-                        labelColor = neoPriorityContent(priority.priorityCode),
+                        selectedContainerColor = neoPriorityContainer(priority.priorityCode),
+                        selectedLabelColor = neoPriorityContent(priority.priorityCode),
                     ),
                 modifier =
                     Modifier
@@ -310,11 +332,14 @@ private fun TasksStateContent(
         state.errorMessage != null -> TasksErrorBanner(state.errorMessage, onRetry, onDismissError)
         state.isLoading -> {
             val loadingLabel = stringResource(id = R.string.tasks_loading_aria_label)
-            CircularProgressIndicator(
+            NeoLoadingState(
+                text = loadingLabel,
                 modifier =
                     Modifier
                         .testTag(TasksTestTags.LOADING)
-                        .semantics { contentDescription = loadingLabel },
+                        // O texto do NeoLoadingState já é lido; a
+                        // descrição substitui (e não duplica) a leitura.
+                        .clearAndSetSemantics { contentDescription = loadingLabel },
             )
         }
         state.rows.isEmpty() ->
@@ -361,7 +386,7 @@ private fun TasksEmptyState(modifier: Modifier = Modifier) {
     NeoEmptyState(
         title = stringResource(id = R.string.tasks_empty_title),
         body = stringResource(id = R.string.tasks_empty_body),
-        modifier = modifier.heightIn(min = 160.dp),
+        modifier = modifier.heightIn(min = NeoSizes.emptyStateMinHeight),
         bodyTextAlign = TextAlign.Center,
     )
 }

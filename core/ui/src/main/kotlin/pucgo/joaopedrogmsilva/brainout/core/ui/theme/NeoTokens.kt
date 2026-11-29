@@ -102,6 +102,16 @@ object NeoSizes {
 
     /** Altura mínima do banner de erro com mensagem e duas ações. */
     val bannerMinHeight: Dp = 140.dp
+
+    /** Reserva vertical mínima dos estados de carregamento e vazio. */
+    val loadingMinHeight: Dp = 240.dp
+    val emptyStateMinHeight: Dp = 160.dp
+
+    /** Diâmetro do spinner dos estados de carregamento. */
+    val loadingSpinner: Dp = 48.dp
+
+    /** Diâmetro do avatar do usuário na barra superior. */
+    val avatar: Dp = 40.dp
 }
 
 /**

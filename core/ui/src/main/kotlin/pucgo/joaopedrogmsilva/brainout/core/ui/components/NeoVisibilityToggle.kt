@@ -43,7 +43,9 @@ fun NeoVisibilityToggle(
                 painterResource(
                     if (visible) R.drawable.neo_ic_visibility_off else R.drawable.neo_ic_visibility,
                 ),
-            contentDescription = description,
+            // O IconButton já carrega o nome; repetir aqui fazia o
+            // TalkBack anunciar a descrição duas vezes.
+            contentDescription = null,
         )
     }
 }

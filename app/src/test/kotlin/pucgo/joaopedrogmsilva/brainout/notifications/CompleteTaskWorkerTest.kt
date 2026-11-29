@@ -46,10 +46,11 @@ class CompleteTaskWorkerTest {
         deadlineScheduler = io.mockk.mockk(relaxed = true)
     }
 
-    private fun buildWorker(): CompleteTaskWorker {
+    private fun buildWorker(runAttemptCount: Int = 0): CompleteTaskWorker {
         val useCase = ChangeTaskStatusUseCase(taskRepository, deadlineScheduler)
         return TestListenableWorkerBuilder<CompleteTaskWorker>(context)
             .setInputData(workDataOf(DeadlineKeys.TASK_ID to "t1"))
+            .setRunAttemptCount(runAttemptCount)
             .setWorkerFactory(completeTaskWorkerFactory(useCase))
             .build()
     }
@@ -60,12 +61,11 @@ class CompleteTaskWorkerTest {
             // DOING → DONE é uma transição válida na matriz TaskStatus
             // (TODO → DONE é proibida pela regra de domínio E1.4).
             //
-            // E2.5 (PR #58): quando o target é DONE, o
-            // `ChangeTaskStatusUseCase` roteia por
-            // `TaskRepository.completeAndCascade` (não mais
-            // `changeStatus(taskId, DONE)`) para coordenar a
-            // transição com a marca de conclusão do projeto na
-            // mesma transação Room.
+            // A cascata de conclusão (marcar o projeto e cancelar
+            // lembretes) vive dentro do repositório desde a unificação
+            // do caminho de escrita: o use case chama
+            // `changeStatus(taskId, DONE)` e a transação Room cuida do
+            // resto.
             val task =
                 Task.create(
                     projectId = "p1",
@@ -74,12 +74,12 @@ class CompleteTaskWorkerTest {
                     dueDate = Instant.now().plus(java.time.Duration.ofHours(2)),
                 )
             val done = task.transitionTo(TaskStatus.DONE)
-            coEvery { taskRepository.completeAndCascade("t1") } returns done
+            coEvery { taskRepository.changeStatus("t1", TaskStatus.DONE) } returns done
 
             val result = buildWorker().doWork()
 
             assertThat(result).isEqualTo(ListenableWorker.Result.success())
-            coVerify(exactly = 1) { taskRepository.completeAndCascade("t1") }
+            coVerify(exactly = 1) { taskRepository.changeStatus("t1", TaskStatus.DONE) }
             // ChangeTaskStatusUseCase cancela o lembrete ao concluir (o id
             // cancelado é o id da Task criada dentro do use case).
             io.mockk.verify(exactly = 1) { deadlineScheduler.cancel(task.id) }
@@ -122,5 +122,22 @@ class CompleteTaskWorkerTest {
             val result = worker.doWork()
 
             assertThat(result).isEqualTo(ListenableWorker.Result.success())
+        }
+
+    @Test
+    fun `falha de SQLException pede retry e a terceira tentativa falha`() =
+        runBlocking {
+            // Room propaga falhas de banco como SQLException (não
+            // IOException) — precisa ser tratada como transitória, com
+            // teto para não reprocessar para sempre.
+            coEvery { taskRepository.changeStatus("t1", TaskStatus.DONE) } throws
+                java.sql.SQLException("banco indisponível")
+
+            assertThat(buildWorker(runAttemptCount = 0).doWork())
+                .isEqualTo(ListenableWorker.Result.retry())
+            assertThat(buildWorker(runAttemptCount = 1).doWork())
+                .isEqualTo(ListenableWorker.Result.retry())
+            assertThat(buildWorker(runAttemptCount = 2).doWork())
+                .isEqualTo(ListenableWorker.Result.failure())
         }
 }

@@ -81,9 +81,10 @@ data class TaskEntity(
     /**
      * Converte a linha para o modelo imutável de domínio [Task].
      *
-     * Usa [TaskPriority.fromCode] para que prioridade fora da
-     * faixa válida (0..4) falhe explicitamente em vez de retornar null
-     * — protege contra corrupção do banco.
+     * Usa [TaskPriority.fromCode] e [TaskStatus.fromStorage] para que
+     * prioridade/status corrompidos falhem com `InvalidModelException`
+     * em vez de retornar null ou lançar uma exceção crua — protege
+     * contra corrupção do banco e do backup.
      */
     fun toDomain(): Task =
         Task(
@@ -91,7 +92,7 @@ data class TaskEntity(
             projectId = projectId,
             title = title,
             priority = TaskPriority.fromCode(priorityCode),
-            status = TaskStatus.valueOf(status),
+            status = TaskStatus.fromStorage(status),
             assigneeId = assigneeId,
             dueDate = dueDate,
             createdAt = createdAt,

@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -690,4 +691,37 @@ class HomeViewModelTest {
             passwordHash = "pbkdf2_sha256\$120000\$AAAA\$BBBB",
             createdAt = Instant.parse("2026-09-18T10:00:00Z"),
         )
+
+    @Test
+    fun `segundo createProject durante o envio e ignorado e limpa o erro anterior`() =
+        runTest {
+            coEvery { activeUserProvider.observeActiveUserId() } returns flowOf("u1")
+            coEvery { activeUserProvider.observeActiveUser() } returns flowOf(sampleUser())
+            coEvery { createProject.invoke(any(), any(), any(), any()) } throws
+                IllegalStateException("boom")
+
+            val viewModel = newViewModel()
+            viewModel.uiState.test {
+                advanceUntilIdle()
+                viewModel.createProject("falha", null, emptyList())
+                advanceUntilIdle()
+                assertThat(viewModel.uiState.value.errorMessage).isNotNull()
+
+                val persisted = kotlinx.coroutines.CompletableDeferred<Project>()
+                coEvery { createProject.invoke(any(), any(), any(), any()) } coAnswers { persisted.await() }
+                viewModel.createProject("primeira", null, emptyList())
+                runCurrent()
+                viewModel.createProject("duplicada", null, emptyList())
+                runCurrent()
+
+                assertThat(viewModel.isActionRunning.value).isTrue()
+                persisted.complete(
+                    Project.create(name = "primeira", ownerId = "u1"),
+                )
+                advanceUntilIdle()
+                assertThat(viewModel.isActionRunning.value).isFalse()
+                coVerify(exactly = 2) { createProject.invoke(any(), any(), any(), any()) }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

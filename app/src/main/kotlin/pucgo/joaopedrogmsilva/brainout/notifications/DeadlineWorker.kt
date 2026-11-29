@@ -30,9 +30,10 @@ private const val TAG = "BrainOut:DeadlineWorker"
 /**
  * Quantas vezes o worker tenta publicar o lembrete antes de desistir.
  *
- * O WorkManager repete com backoff exponencial (o padrão é 30 s); três
- * tentativas cobrem uma falha de I/O transória sem deixar o trabalho
- * reprocessando para sempre (DEF-32).
+ * O WorkManager repete com backoff exponencial (o padrão é 30 s);
+ * `runAttemptCount` começa em 0, então a tentativa terminal é a de
+ * índice `MAX_ATTEMPTS - 1` — ou seja, a terceira execução termina com
+ * `failure()` em vez de pedir uma quarta repetição (DEF-32).
  */
 private const val MAX_ATTEMPTS = 3
 
@@ -90,7 +91,7 @@ class DeadlineWorker
                 // a exceção virava `Result.failure()` — terminal — e o
                 // lembrete de prazo nunca mais aparecia para aquela
                 // tarefa (DEF-32).
-                if (runAttemptCount >= MAX_ATTEMPTS) {
+                if (runAttemptCount >= MAX_ATTEMPTS - 1) {
                     Log.e(TAG, "Lembrete de $taskId falhou após $MAX_ATTEMPTS tentativas; desistindo", e)
                     Result.failure()
                 } else {
@@ -133,7 +134,10 @@ class DeadlineWorker
                 PendingIntent.getActivity(
                     applicationContext,
                     notificationId,
-                    Intent(applicationContext, pucgo.joaopedrogmsilva.brainout.MainActivity::class.java),
+                    Intent(applicationContext, pucgo.joaopedrogmsilva.brainout.MainActivity::class.java)
+                        // Com o app já aberto, o toque reaproveita a
+                        // Activity existente em vez de empilhar outra.
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
             val completeIntent =
@@ -155,7 +159,9 @@ class DeadlineWorker
             val notification =
                 NotificationCompat
                     .Builder(applicationContext, WorkManagerDeadlineScheduler.CHANNEL_ID)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    // A marca da identidade (ficha + conclusão), a mesma
+                    // geometria do ícone do launcher em 24dp.
+                    .setSmallIcon(R.drawable.ic_notification_deadline)
                     .setContentTitle(applicationContext.getString(R.string.deadline_notification_title, task.title))
                     .setContentText(applicationContext.getString(R.string.deadline_notification_body, projectName))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -167,9 +173,8 @@ class DeadlineWorker
 
             // `NotificationManagerCompat.notify` exige que a permissão
             // `POST_NOTIFICATIONS` tenha sido concedida em API 33+. O
-            // guarda `hasNotificationPermission` acima cobre isso em runtime;
-            // aqui usamos `@RequiresPermission` para silenciar o lint com
-            // garantia documentada (a verificação é feita na linha 68).
+            // guarda `hasNotificationPermission` acima cobre isso em
+            // runtime; o `@SuppressLint` só silencia o lint.
             @SuppressLint("MissingPermission")
             session.withUser(project.ownerId) {
                 NotificationManagerCompat.from(applicationContext).notify(notificationTag, notificationId, notification)

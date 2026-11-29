@@ -5,7 +5,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import pucgo.joaopedrogmsilva.brainout.core.data.local.entity.ProjectEntity
 import pucgo.joaopedrogmsilva.brainout.core.data.local.entity.ProjectTagCrossRef
 import pucgo.joaopedrogmsilva.brainout.core.data.local.entity.TagEntity
@@ -60,10 +59,6 @@ interface BackupDao {
     @Query("SELECT * FROM project_tags")
     suspend fun getAllProjectTags(): List<ProjectTagCrossRef>
 
-    /** Ids de todas as tarefas — usado pela reconciliação de lembretes. */
-    @Query("SELECT id FROM tasks")
-    suspend fun getAllTaskIds(): List<String>
-
     @Query("DELETE FROM projects WHERE owner_id = :ownerId")
     suspend fun deleteProjectsForOwner(ownerId: String)
 
@@ -71,10 +66,6 @@ interface BackupDao {
     suspend fun deleteTagsForOwner(ownerId: String)
 
     // --- Escrita ---
-
-    /** Grava as contas restauradas. */
-    @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertUsers(users: List<UserEntity>)
 
     /** Grava os projetos restaurados. */
     @Insert(onConflict = OnConflictStrategy.ABORT)
@@ -92,18 +83,6 @@ interface BackupDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertProjectTags(refs: List<ProjectTagCrossRef>)
 
-    /** Remove todas as contas. */
-    @Query("DELETE FROM users")
-    suspend fun deleteAllUsers()
-
-    /** Remove todos os projetos. */
-    @Query("DELETE FROM projects")
-    suspend fun deleteAllProjects()
-
-    /** Remove todas as tarefas. */
-    @Query("DELETE FROM tasks")
-    suspend fun deleteAllTasks()
-
     /** Remove todas as etiquetas. */
     @Query("DELETE FROM tags")
     suspend fun deleteAllTags()
@@ -111,18 +90,4 @@ interface BackupDao {
     /** Remove todas as associações projeto ↔ etiqueta. */
     @Query("DELETE FROM project_tags")
     suspend fun deleteAllProjectTags()
-
-    /**
-     * Substitui o conjunto de associações projeto ↔ etiqueta.
-     *
-     * Executa a limpeza e a gravação na mesma transação Room — ou as
-     * duas acontecem, ou nenhuma.
-     */
-    @Transaction
-    suspend fun replaceProjectTags(refs: List<ProjectTagCrossRef>) {
-        deleteAllProjectTags()
-        if (refs.isNotEmpty()) {
-            insertProjectTags(refs)
-        }
-    }
 }

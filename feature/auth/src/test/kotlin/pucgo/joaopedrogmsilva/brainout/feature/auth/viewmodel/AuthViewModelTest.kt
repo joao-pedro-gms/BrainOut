@@ -124,7 +124,7 @@ class AuthViewModelTest {
             vm.onPasswordChange("fixture-input-long")
             vm.submitLogin()
             advanceUntilIdle()
-            assertThat(vm.state.value.errorMessage).isEqualTo(AuthErrorType.Unexpected)
+            assertThat(vm.state.value.submissionError).isEqualTo(AuthErrorType.Unexpected)
             assertThat(vm.state.value.isLoading).isFalse()
         }
 }

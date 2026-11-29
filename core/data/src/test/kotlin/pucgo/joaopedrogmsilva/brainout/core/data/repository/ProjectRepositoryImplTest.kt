@@ -143,6 +143,25 @@ class ProjectRepositoryImplTest {
         }
 
     @Test
+    fun `update preserva is_completed controlado pela cascata e grava os demais campos`() =
+        runTest {
+            val projectDao = FakeProjectDao()
+            val localTransaction = FakeLocalTransaction()
+            val repository = newRepository(projectDao, localTransaction)
+            val persisted = sampleProject(isCompleted = true)
+            projectDao.projects[persisted.id] = ProjectEntity.fromDomain(persisted)
+
+            // O formulário de edição só manda nome/descrição; um
+            // `isCompleted = false` vindo do objeto velho não pode
+            // reabrir o projeto.
+            repository.update(persisted.copy(name = "Nome novo", isCompleted = false), emptyList())
+
+            val saved = projectDao.projects[persisted.id]
+            assertThat(saved?.name).isEqualTo("Nome novo")
+            assertThat(saved?.isCompleted).isTrue()
+        }
+
+    @Test
     fun `update rejeita tag de outro owner antes de persistir`() =
         runTest {
             val projectDao = FakeProjectDao()

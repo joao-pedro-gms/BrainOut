@@ -1,6 +1,7 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
 package pucgo.joaopedrogmsilva.brainout.core.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,9 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import pucgo.joaopedrogmsilva.brainout.core.ui.R
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoColors
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoRadii
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
@@ -54,14 +60,19 @@ fun NeoErrorBanner(
     minHeight: Dp = NeoSizes.bannerMinHeight,
     messageTextAlign: TextAlign = TextAlign.Start,
 ) {
+    val neoColors = LocalNeoColors.current
     Surface(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = minHeight)
+                .semantics { liveRegion = LiveRegionMode.Polite }
                 .testTag(NeoErrorBannerTestTags.BANNER),
-        shape = RoundedCornerShape(NeoRadii.modal),
-        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
+        shape = RoundedCornerShape(NeoRadii.card),
+        // Sem alpha: a lavagem apagava a fronteira do banner (DEF-22).
+        // A separação vem do contorno na cor de erro, como nos cards.
+        color = neoColors.errorContainer,
+        border = BorderStroke(NeoBorders.default, neoColors.error),
     ) {
         Column(
             modifier =
@@ -74,7 +85,7 @@ fun NeoErrorBanner(
             Text(
                 text = message,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = neoColors.errorText,
                 textAlign = messageTextAlign,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(NeoSpacing.sm)) {
@@ -82,7 +93,7 @@ fun NeoErrorBanner(
                     onClick = onRetry,
                     colors =
                         ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            contentColor = neoColors.errorText,
                         ),
                     modifier =
                         Modifier
@@ -96,7 +107,7 @@ fun NeoErrorBanner(
                     onClick = onDismiss,
                     colors =
                         ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            contentColor = neoColors.errorText,
                         ),
                     modifier =
                         Modifier

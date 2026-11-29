@@ -23,6 +23,8 @@ import pucgo.joaopedrogmsilva.brainout.core.domain.notification.reconcileTaskRem
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val TAG = "BrainOut:Reminders"
+
 /** Reconcilia apenas mudanças de sessão, inclusive ao reiniciar o processo. */
 @Singleton
 class AccountReminderCoordinator
@@ -64,7 +66,7 @@ class AccountReminderCoordinator
                 } catch (error: OwnershipException) {
                     return
                 } catch (error: Exception) {
-                    Log.e("BrainOut:Reminders", "Falha na reconciliação da sessão", error)
+                    Log.e(TAG, "Falha na reconciliação da sessão", error)
                     if (attempt < MAX_ATTEMPTS - 1) delay(RETRY_DELAY_MILLIS * (attempt + 1))
                 }
             }

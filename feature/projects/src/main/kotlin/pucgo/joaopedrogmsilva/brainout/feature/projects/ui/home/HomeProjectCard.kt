@@ -1,8 +1,9 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
 // Card de projeto da Home (E2.1) e chip de tag associado. O card
 // renderiza nome + descrição opcional + até `MAX_TAG_CHIPS_PREVIEW`
-// chips de tag. O parser manual `#RRGGBB` evita `Color.parseColor`
-// (que lança em hex inválido) — validação já passou no domínio.
+// chips de tag. O parse do `#RRGGBB` é o `parseNeoHexColor` do
+// `:core:ui` (não lança em hex inválido) — validação já passou no
+// domínio.
 
 package pucgo.joaopedrogmsilva.brainout.feature.projects.ui.home
 
@@ -22,8 +23,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Project
+import pucgo.joaopedrogmsilva.brainout.core.ui.components.NEO_TAG_COLORS
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoCard
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoInfoChip
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
@@ -31,22 +35,17 @@ import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoBorders
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSizes
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.neoPressFeedback
+import pucgo.joaopedrogmsilva.brainout.core.ui.theme.parseNeoHexColor
 import pucgo.joaopedrogmsilva.brainout.feature.projects.R
 
 internal const val MAX_TAG_CHIPS_PREVIEW: Int = 4
 
 /**
- * Constantes para o parser de cor no formato `#RRGGBB` — mantidas
- * no nível de arquivo para serem reutilizadas e ficarem fora do
- * detekt MagicNumber.
+ * Cor usada quando o valor não é um `#RRGGBB` válido: a primeira cor
+ * curada de tag (a mesma escolha do `NeoColorSwatches`). O cinza é só
+ * a rede final caso nem ela parseie.
  */
-private const val HEX_COLOR_BASE: Int = 16
-private const val HEX_COLOR_RED_SHIFT: Int = 16
-private const val HEX_COLOR_GREEN_SHIFT: Int = 8
-private const val HEX_COLOR_CHANNEL_MASK: Long = 0xFFL
-
-/** Cor usada quando o valor não é um `#RRGGBB` válido. */
-private val HEX_COLOR_FALLBACK: Color = Color(0xFF9E9E9E)
+private val TAG_COLOR_FALLBACK: Color = parseNeoHexColor(NEO_TAG_COLORS.first(), Color.Gray)
 
 @Composable
 internal fun ProjectCard(
@@ -59,6 +58,7 @@ internal fun ProjectCard(
     // `NeoCard` do `:core:ui` — a receita da identidade mora lá, não
     // aqui. O que este card acrescenta é só o clique, o feedback de
     // pressão e o conteúdo.
+    val editDescription = stringResource(id = R.string.home_edit_project_a11y, item.project.name)
     NeoCard(
         modifier =
             Modifier
@@ -97,6 +97,9 @@ internal fun ProjectCard(
                 Modifier
                     .align(Alignment.End)
                     .heightIn(min = NeoSizes.touchMin)
+                    // Vários cards na lista: o nome do projeto entra na
+                    // descrição, senão o TalkBack lê "Editar" repetido.
+                    .semantics { contentDescription = editDescription }
                     .testTag("${HomeTestTags.EDIT_PROJECT_BUTTON}_${item.project.id}"),
         ) {
             Text(text = stringResource(id = R.string.home_edit_project_action))
@@ -109,42 +112,23 @@ internal fun TagChipView(
     chip: TagChip,
     selected: Boolean,
 ) {
-    val container = remember(chip.color) { parseHexColor(chip.color) }
+    val container = remember(chip.color) { parseNeoHexColor(chip.color, TAG_COLOR_FALLBACK) }
     // DEF-22 — era `AssistChip(onClick = { })` **dentro de um card
     // clicável**. O alvo de toque do chip interceptava o toque do
     // usuário e não abria o projeto: o clique morria num callback
     // vazio. `NeoInfoChip` não tem área interativa, então o toque
     // chega ao `.clickable` do `ProjectCard`.
+    //
+    // O estado selecionado é a borda na cor cheia da tag (a identidade
+    // proíbe superfície derivada de alpha); o preenchimento e o texto
+    // ficam nos papéis do tema.
     NeoInfoChip(
         label = chip.name,
-        containerColor =
-            if (selected) {
-                container.copy(alpha = 0.2f)
-            } else {
-                MaterialTheme.colorScheme.surfaceVariant
-            },
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
         labelColor = MaterialTheme.colorScheme.onSurface,
         borderColor = container,
-        borderWidth = NeoBorders.subtle,
+        borderWidth = if (selected) NeoBorders.focus else NeoBorders.subtle,
     )
-}
-
-/**
- * Faz parse manual de cor no formato `#RRGGBB`.
- *
- * Diferente de `Color(android.graphics.Color.parseColor(...))`, que
- * lança em hex inválido, esta função **não** lança: um valor fora do
- * formato devolve o cinza de fallback. Na prática o domínio já valida
- * a cor (`^#[0-9A-Fa-f]{6}$`) antes de chegar aqui, então o fallback é
- * apenas uma rede de segurança para a UI não quebrar.
- */
-internal fun parseHexColor(hex: String): Color {
-    val cleaned = hex.removePrefix("#")
-    val value = cleaned.toLongOrNull(HEX_COLOR_BASE) ?: return HEX_COLOR_FALLBACK
-    val r = ((value shr HEX_COLOR_RED_SHIFT) and HEX_COLOR_CHANNEL_MASK).toInt()
-    val g = ((value shr HEX_COLOR_GREEN_SHIFT) and HEX_COLOR_CHANNEL_MASK).toInt()
-    val b = (value and HEX_COLOR_CHANNEL_MASK).toInt()
-    return Color(red = r, green = g, blue = b)
 }
 
 @Preview(showBackground = true)

@@ -27,16 +27,17 @@
     <string name="register_username_label">Nome de usuário</string>
     <string name="register_username_placeholder">Ex.: Joao_123</string>
     <string name="register_pwd_label">Senha</string>
-    <string name="register_pwd_placeholder">Crie uma senha</string>
+    <string name="register_pwd_placeholder">••••••••</string>
     <string name="register_pwd_confirm_label">Confirmar senha</string>
-    <string name="register_pwd_confirm_placeholder">Digite a senha novamente</string>
+    <string name="register_pwd_confirm_placeholder">••••••••</string>
     <string name="register_cta">Cadastrar</string>
     <string name="register_have_account">Já tenho conta</string>
     <string name="register_visibility_show">Exibir</string>
     <string name="register_visibility_hide">Esconder</string>
 
-    <!-- Mensagens de erro inline (replicadas de AuthViewModel — usadas em
-         testes Compose para localizar pelo id). -->
+    <!-- Erros de autenticação: o ViewModel emite o enum AuthErrorType e a UI
+         escolhe o texto (AuthErrorText.kt). Os ids também são usados pelos
+         testes Compose. -->
     <string name="auth_error_empty_username">Informe o nome de usuário.</string>
     <string name="auth_error_invalid_username">Use 3–30 letras A–Z/a–z, números, ponto ou sublinhado. Maiúsculas fazem diferença.</string>
     <string name="auth_error_empty_pwd">Informe sua senha.</string>

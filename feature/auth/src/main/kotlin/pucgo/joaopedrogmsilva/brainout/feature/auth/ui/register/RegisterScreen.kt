@@ -3,10 +3,7 @@
 
 package pucgo.joaopedrogmsilva.brainout.feature.auth.ui.register
 
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,14 +12,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.BrainOutTheme
-import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoSpacing
 import pucgo.joaopedrogmsilva.brainout.feature.auth.R
-import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthErrorBanner
+import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthErrorText
 import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthFormScaffold
 import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthScreenScaffold
 import pucgo.joaopedrogmsilva.brainout.feature.auth.ui.AuthSecondaryButton
@@ -106,10 +101,11 @@ internal data class RegisterCallbacks(
 /**
  * Conteúdo da tela de cadastro.
  *
- * [Modifier.imePadding] (DEF-27) vem **antes** do `verticalScroll` para que
- * a altura do teclado entre nas restrições da área rolável: em edge-to-edge
- * o IME não redimensiona a janela, então sem isso o último campo e o botão
- * de envio ficariam atrás do teclado em paisagem ou em tela baixa.
+ * O `imePadding` (DEF-27) do `AuthFormScaffold` vem **antes** do
+ * `verticalScroll` para que a altura do teclado entre nas restrições da
+ * área rolável: em edge-to-edge o IME não redimensiona a janela, então
+ * sem isso o último campo e o botão de envio ficariam atrás do teclado
+ * em paisagem ou em tela baixa.
  */
 @Composable
 internal fun RegisterBody(
@@ -139,7 +135,7 @@ internal fun RegisterBody(
         )
 
         RegisterActions(
-            errorType = uiState.errorMessage,
+            errorType = uiState.submissionError,
             isLoading = uiState.isLoading,
             onSubmit = callbacks.onSubmit,
             onHaveAccountClicked = callbacks.onHaveAccountClicked,
@@ -236,9 +232,8 @@ private fun RegisterActions(
     onSubmit: () -> Unit,
     onHaveAccountClicked: () -> Unit,
 ) {
-    AuthErrorBanner(errorType = errorType, testTag = RegisterTestTags.ERROR_BANNER)
+    AuthErrorText(errorType = errorType, testTag = RegisterTestTags.ERROR_BANNER)
 
-    Spacer(modifier = Modifier.height(NeoSpacing.xs))
     AuthSubmitButton(
         labelRes = R.string.register_cta,
         isLoading = isLoading,

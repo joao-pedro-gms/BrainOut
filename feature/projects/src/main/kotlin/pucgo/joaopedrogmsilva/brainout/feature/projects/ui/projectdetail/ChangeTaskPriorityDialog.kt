@@ -32,6 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskPriority
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoActionButton
@@ -52,6 +55,7 @@ internal fun ChangeTaskPriorityDialog(
     onDismiss: () -> Unit,
     onConfirm: (TaskPriority) -> Unit,
     errorMessage: String? = null,
+    isSubmitting: Boolean = false,
 ) {
     var selected by rememberSaveable(currentPriority) { mutableStateOf(currentPriority) }
     ProjectDialog(
@@ -60,7 +64,13 @@ internal fun ChangeTaskPriorityDialog(
         modifier = Modifier.testTag(ProjectDetailTestTags.TASK_PRIORITY_DIALOG),
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (errorMessage != null) Text(errorMessage, color = MaterialTheme.colorScheme.error)
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(NeoSpacing.xs),
@@ -101,7 +111,10 @@ internal fun ChangeTaskPriorityDialog(
         confirmButton = {
             NeoActionButton(
                 text = stringResource(id = R.string.project_detail_new_task_save),
-                onClick = { onConfirm(selected) },
+                onClick = { if (!isSubmitting) onConfirm(selected) },
+                enabled = !isSubmitting,
+                isLoading = isSubmitting,
+                modifier = Modifier.testTag(ProjectDetailTestTags.CHANGE_TASK_PRIORITY_SAVE),
             )
         },
     )

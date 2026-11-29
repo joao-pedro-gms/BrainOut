@@ -10,10 +10,6 @@
     <!-- DEF-50 — rótulo de tarefa sem projeto (FK órfã); antes era literal pt-BR no ViewModel. -->
     <string name="tasks_no_project">(sem projeto)</string>
 
-    <!-- Task status labels (espelha :feature:projects para reuso no card) -->
-
-    <!-- Task priority labels (espelha :feature:projects para reuso no card) -->
-
     <!-- E2.8 — estados de erro e carregamento (Tasks) -->
     <string name="tasks_loading_aria_label">Carregando tarefas</string>
     <string name="tasks_error_load_failed">Não foi possível carregar suas tarefas</string>
@@ -32,6 +28,6 @@
     <string name="dashboard_overall_rate_title">Taxa de conclusão geral</string>
     <string name="dashboard_rate_percent">%1$d%%</string>
     <string name="dashboard_rate_unavailable">Indisponível</string>
-
-    <!-- DEF-22 — rótulo da ação de voltar nas abas globais. -->
+    <!-- Entrada da descrição TalkBack do gráfico de prioridade: rótulo do nível + contagem. -->
+    <string name="dashboard_priority_chart_entry">%1$s: %2$d</string>
 </resources>

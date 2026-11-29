@@ -21,9 +21,10 @@
     <string name="deadline_notification_title">Due: %1$s</string>
     <string name="deadline_notification_body">Project %1$s — due in 1 hour</string>
     <string name="deadline_action_complete">Complete</string>
-    <string name="deadline_unknown_project">(no project)</string>
     <string name="deadline_permission_denied_toast">Notifications permission denied — deadline reminders won\'t be shown.</string>
     <string name="account_migration_title">New usernames</string>
     <string name="account_migration_message">Accounts on this device now sign in with the names below. Passwords and data have been preserved.</string>
+    <!-- %1$s = message above; %2$s = "old username → new username" list, one per line. -->
+    <string name="account_migration_body">%1$s\n\n%2$s</string>
     <string name="account_migration_ack">Got it</string>
 </resources>

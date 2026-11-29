@@ -98,7 +98,7 @@ class BackupRepositoryImpl
                 reminders =
                     remapped.tasks.mapNotNull { task ->
                         task.dueDateEpochMillis?.let {
-                            BackupReminder(task.id, TaskStatus.valueOf(task.status), Instant.ofEpochMilli(it))
+                            BackupReminder(task.id, TaskStatus.fromStorage(task.status), Instant.ofEpochMilli(it))
                         }
                     },
             )

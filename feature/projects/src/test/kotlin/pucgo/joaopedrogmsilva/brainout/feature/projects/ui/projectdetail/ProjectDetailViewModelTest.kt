@@ -23,12 +23,15 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import pucgo.joaopedrogmsilva.brainout.core.domain.error.InvalidModelException
 import pucgo.joaopedrogmsilva.brainout.core.domain.error.OwnershipException
 import pucgo.joaopedrogmsilva.brainout.core.domain.error.ProjectNotFoundException
 import pucgo.joaopedrogmsilva.brainout.core.domain.error.ProjectTaskLimitReachedException
+import pucgo.joaopedrogmsilva.brainout.core.domain.model.Project
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.Task
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskPriority
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
+import pucgo.joaopedrogmsilva.brainout.core.domain.repository.ProjectRepository
 import pucgo.joaopedrogmsilva.brainout.core.domain.repository.TaskRepository
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.ChangeTaskStatusUseCase
 import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.CheckDeadlineUseCase
@@ -56,6 +59,7 @@ class ProjectDetailViewModelTest {
     private val projectId: String = "p1"
 
     private lateinit var taskRepository: TaskRepository
+    private lateinit var projectRepository: ProjectRepository
     private lateinit var createTask: CreateTaskUseCase
     private lateinit var updateTask: UpdateTaskUseCase
     private lateinit var changeStatus: ChangeTaskStatusUseCase
@@ -68,6 +72,7 @@ class ProjectDetailViewModelTest {
         return ProjectDetailViewModel(
             savedStateHandle = savedStateHandle,
             taskRepository = taskRepository,
+            projectRepository = projectRepository,
             createTask = createTask,
             updateTask = updateTask,
             changeStatus = changeStatus,
@@ -82,6 +87,8 @@ class ProjectDetailViewModelTest {
         Dispatchers.setMain(testDispatcher)
         taskRepository = mockk(relaxed = true)
         coEvery { taskRepository.observeForProject(projectId) } returns flowOf(emptyList())
+        projectRepository = mockk()
+        coEvery { projectRepository.findById(any()) } returns null
 
         createTask = mockk()
         updateTask = mockk()
@@ -217,6 +224,29 @@ class ProjectDetailViewModelTest {
                 .isEqualTo(ProjectDetailError.TaskLimitReached(MAX_ACTIVE_TASKS_PER_PROJECT))
             assertThat(vm.errorMessage.value)
                 .isNotEqualTo(ProjectDetailError.LoadFailed)
+        }
+
+    @Test
+    fun `projectName expoe o nome lido do repositorio`() =
+        runTest {
+            coEvery { projectRepository.findById(projectId) } returns
+                Project.create(name = "Projeto integrador", ownerId = "u1")
+
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            assertThat(vm.projectName.value).isEqualTo("Projeto integrador")
+        }
+
+    @Test
+    fun `projectName permanece nulo quando a leitura falha`() =
+        runTest {
+            coEvery { projectRepository.findById(projectId) } throws IllegalStateException("disk full")
+
+            val vm = viewModel()
+            advanceUntilIdle()
+
+            assertThat(vm.projectName.value).isNull()
         }
 
     @Test
@@ -452,5 +482,82 @@ class ProjectDetailViewModelTest {
             advanceUntilIdle()
 
             assertThat(vm.errorMessage.value).isEqualTo(ProjectDetailError.ProjectNotFound)
+        }
+
+    @Test
+    fun `segundo addTask durante o envio e ignorado`() =
+        runTest {
+            val persisted = kotlinx.coroutines.CompletableDeferred<Task>()
+            coEvery { createTask.invoke(any(), any(), any(), any(), any()) } coAnswers { persisted.await() }
+            val vm = viewModel()
+
+            vm.addTask("Tarefa única")
+            runCurrent()
+            vm.addTask("Tarefa duplicada")
+            runCurrent()
+            persisted.complete(Task.create(projectId = projectId, title = "Tarefa única"))
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { createTask.invoke(any(), any(), any(), any(), any()) }
+            assertThat(vm.isActionRunning.value).isFalse()
+        }
+
+    @Test
+    fun `nova acao limpa o erro anterior antes de correr`() =
+        runTest {
+            coEvery { createTask.invoke(any(), any(), any(), any(), any()) } throws java.io.IOException("Falha local")
+            val vm = viewModel()
+            vm.addTask("Falha")
+            advanceUntilIdle()
+            assertThat(vm.errorMessage.value).isNotNull()
+
+            val persisted = kotlinx.coroutines.CompletableDeferred<Task>()
+            coEvery { createTask.invoke(any(), any(), any(), any(), any()) } coAnswers { persisted.await() }
+            vm.addTask("Nova")
+            runCurrent()
+
+            assertThat(vm.errorMessage.value).isNull()
+            assertThat(vm.isActionRunning.value).isTrue()
+            persisted.complete(Task.create(projectId = projectId, title = "Nova"))
+            advanceUntilIdle()
+            assertThat(vm.isActionRunning.value).isFalse()
+        }
+
+    @Test
+    fun `renameTask com status persistido divergente expoe stale state e nao erro de titulo`() =
+        runTest {
+            val persisted = Task.create(projectId = projectId, title = "Antiga")
+            coEvery { updateTask.invoke(any()) } throws InvalidModelException("status divergente")
+            val vm = viewModel()
+
+            vm.renameTask(persisted, "Nova")
+            advanceUntilIdle()
+
+            assertThat(vm.errorMessage.value).isEqualTo(ProjectDetailError.StaleState)
+        }
+
+    @Test
+    fun `changeTaskPriority com status persistido divergente expoe stale state`() =
+        runTest {
+            val persisted = Task.create(projectId = projectId, title = "Ativa")
+            coEvery { updateTask.invoke(any()) } throws InvalidModelException("status divergente")
+            val vm = viewModel()
+
+            vm.changeTaskPriority(persisted, TaskPriority.MEDIUM)
+            advanceUntilIdle()
+
+            assertThat(vm.errorMessage.value).isEqualTo(ProjectDetailError.StaleState)
+        }
+
+    @Test
+    fun `deleteTask chama use case e callback de sucesso`() =
+        runTest {
+            val vm = viewModel()
+            var removed = false
+            vm.deleteTask(Task.create(projectId = projectId, title = "Sai"), onSuccess = { removed = true })
+            advanceUntilIdle()
+
+            assertThat(removed).isTrue()
+            coVerify(exactly = 1) { deleteTask.invoke(any()) }
         }
 }

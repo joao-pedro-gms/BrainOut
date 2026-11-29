@@ -13,9 +13,12 @@ import pucgo.joaopedrogmsilva.brainout.core.data.local.dao.ProjectDao
 import pucgo.joaopedrogmsilva.brainout.core.data.local.dao.TaskDao
 import pucgo.joaopedrogmsilva.brainout.core.data.local.entity.ProjectEntity
 import pucgo.joaopedrogmsilva.brainout.core.data.local.entity.TaskEntity
+import pucgo.joaopedrogmsilva.brainout.core.domain.error.InvalidModelException
 import pucgo.joaopedrogmsilva.brainout.core.domain.error.InvalidStateTransitionException
+import pucgo.joaopedrogmsilva.brainout.core.domain.error.ProjectTaskLimitReachedException
 import pucgo.joaopedrogmsilva.brainout.core.domain.error.TaskNotFoundException
 import pucgo.joaopedrogmsilva.brainout.core.domain.model.TaskStatus
+import pucgo.joaopedrogmsilva.brainout.core.domain.usecase.MAX_ACTIVE_TASKS_PER_PROJECT
 import java.time.Instant
 
 /**
@@ -45,6 +48,20 @@ class TaskRepositoryImplTest {
         }
 
     @Test
+    fun `findIdsByProject devolve apenas ids de projeto da conta`() =
+        runTest {
+            val taskDao = FakeTaskDao()
+            val t1 = sampleTask(projectId = "p1")
+            val t2 = sampleTask(projectId = "p1").copy(id = "t-2")
+            taskDao.storage[t1.id] = TaskEntity.fromDomain(t1)
+            taskDao.storage[t2.id] = TaskEntity.fromDomain(t2)
+            val repository = newRepository(taskDao)
+
+            assertThat(repository.findIdsByProject("p1")).containsExactly(t1.id, t2.id)
+            assertThat(repository.findIdsByProject("ausente")).isEmpty()
+        }
+
+    @Test
     fun `create persiste localmente`() =
         runTest {
             val taskDao = FakeTaskDao()
@@ -70,6 +87,38 @@ class TaskRepositoryImplTest {
             repository.update(updated)
 
             assertThat(taskDao.storage[task.id]?.title).isEqualTo("Título novo")
+        }
+
+    @Test
+    fun `update rejeita mudanca de status fora do fluxo de transicao`() =
+        runTest {
+            val taskDao = FakeTaskDao()
+            val repository = TaskRepositoryImpl(taskDao, RecordingProjectDao(taskDao), testAccess())
+            val task = sampleTask(status = TaskStatus.TODO)
+            taskDao.storage[task.id] = TaskEntity.fromDomain(task)
+
+            // RN03: `update` não pode gravar DONE sem a cascata do projeto.
+            val thrown =
+                runCatching { repository.update(task.copy(status = TaskStatus.DOING)) }
+                    .exceptionOrNull()
+
+            assertThat(thrown).isInstanceOf(InvalidModelException::class.java)
+            assertThat(taskDao.storage[task.id]?.status).isEqualTo(TaskStatus.TODO.name)
+        }
+
+    @Test
+    fun `create rejeita insercao quando o projeto esta no teto de ativas`() =
+        runTest {
+            val taskDao = FakeTaskDao()
+            taskDao.activeCounts["p1"] = MAX_ACTIVE_TASKS_PER_PROJECT
+            val localTransaction = FakeLocalTransaction()
+            val repository = TaskRepositoryImpl(taskDao, RecordingProjectDao(taskDao), testAccess(localTransaction))
+            val task = sampleTask()
+
+            val thrown = runCatching { repository.create(task) }.exceptionOrNull()
+
+            assertThat(thrown).isInstanceOf(ProjectTaskLimitReachedException::class.java)
+            assertThat(taskDao.storage).doesNotContainKey(task.id)
         }
 
     @Test
@@ -117,13 +166,46 @@ class TaskRepositoryImplTest {
         }
 
     @Test
-    fun `delete de tarefa ausente e idempotente`() =
+    fun `changeStatus para DONE delega para a cascata de conclusao`() =
+        runTest {
+            val taskDao = FakeTaskDao()
+            val projectDao = RecordingProjectDao(taskDao)
+            val repository = TaskRepositoryImpl(taskDao, projectDao, testAccess())
+            val task = sampleTask(status = TaskStatus.DOING)
+            taskDao.storage[task.id] = TaskEntity.fromDomain(task)
+
+            // RN03: o caminho público não pode gravar DONE sem cascata.
+            repository.changeStatus(task.id, TaskStatus.DONE)
+
+            assertThat(projectDao.completeCalls.map { it.taskId }).containsExactly(task.id)
+            assertThat(projectDao.reopenCalls).isEmpty()
+        }
+
+    @Test
+    fun `changeStatus saindo de DONE delega para a cascata de reabertura`() =
+        runTest {
+            val taskDao = FakeTaskDao()
+            val projectDao = RecordingProjectDao(taskDao)
+            val repository = TaskRepositoryImpl(taskDao, projectDao, testAccess())
+            val task = sampleTask(status = TaskStatus.DONE)
+            taskDao.storage[task.id] = TaskEntity.fromDomain(task)
+
+            repository.changeStatus(task.id, TaskStatus.DOING)
+
+            assertThat(projectDao.reopenCalls.map { it.first }).containsExactly(task.id)
+            assertThat(projectDao.completeCalls).isEmpty()
+        }
+
+    @Test
+    fun `delete de tarefa ausente lanca TaskNotFoundException`() =
         runTest {
             val localTransaction = FakeLocalTransaction()
             val repository =
                 TaskRepositoryImpl(FakeTaskDao(), RecordingProjectDao(FakeTaskDao()), testAccess(localTransaction))
 
-            repository.delete("ausente")
+            val thrown = runCatching { repository.delete("ausente") }.exceptionOrNull()
+
+            assertThat(thrown).isInstanceOf(TaskNotFoundException::class.java)
         }
 
     @Test
@@ -300,6 +382,9 @@ class TaskRepositoryImplTest {
             )
 
         override suspend fun findById(id: String): TaskEntity? = storage[id]
+
+        override suspend fun findIdsByProject(projectId: String): List<String> =
+            storage.values.filter { it.projectId == projectId }.map { it.id }
 
         override suspend fun countActiveByProject(projectId: String): Int = activeCounts[projectId] ?: 0
 

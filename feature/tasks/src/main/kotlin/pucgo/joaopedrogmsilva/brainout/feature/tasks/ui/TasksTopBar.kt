@@ -37,6 +37,9 @@ internal fun TasksTopBar(
     titleRes: Int,
     onBackClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    // A tag é parâmetro para o Painel não dividir a mesma chave com a
+    // aba Tarefas — cada tela expõe a sua no teste de UI.
+    backTestTag: String = TasksTestTags.BACK_BUTTON,
 ) {
     TopAppBar(
         modifier = modifier,
@@ -49,7 +52,7 @@ internal fun TasksTopBar(
         navigationIcon = {
             NeoBackButton(
                 onClick = onBackClicked,
-                modifier = Modifier.testTag(TasksTestTags.BACK_BUTTON),
+                modifier = Modifier.testTag(backTestTag),
             )
         },
         colors =

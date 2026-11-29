@@ -1,13 +1,14 @@
 // João Pedro G M Silva - PUC Goiás ADS - 20251012000740
-// Coluna do corpo da ProjectDetail (E2.2/E2.8): cabeçalho (id,
-// descrição), divisória, título da seção de tarefas e
-// a área da lista com as branches loading/empty/error/list (LazyColumn).
-// Rotas os callbacks do ViewModel recebidos do orquestrador.
+// Corpo da ProjectDetail (E2.2/E2.8): uma LazyColumn com o título da
+// seção de tarefas, a legenda de prioridades, as branches
+// loading/empty/error e as linhas de tarefa. Rotas os callbacks do
+// ViewModel recebidos do orquestrador.
 
 package pucgo.joaopedrogmsilva.brainout.feature.projects.ui.projectdetail
 
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import pucgo.joaopedrogmsilva.brainout.core.ui.components.NeoPriorityLegend
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.LocalNeoWindowInfo
 import pucgo.joaopedrogmsilva.brainout.core.ui.theme.NeoMotion
@@ -53,6 +56,7 @@ internal fun ProjectDetailBody(
                     text = stringResource(id = R.string.project_detail_tasks_title),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.semantics { heading() },
                 )
 
                 NeoPriorityLegend()
@@ -73,7 +77,7 @@ internal fun ProjectDetailBody(
             }
         }
         items(items = state.tasks, key = { it.id }) { task ->
-            androidx.compose.foundation.layout.Box(
+            Box(
                 Modifier.animateItem(
                     fadeInSpec = tween(NeoMotion.selection),
                     fadeOutSpec = tween(NeoMotion.selection),
